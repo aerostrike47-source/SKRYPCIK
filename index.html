@@ -40,6 +40,7 @@
         .scratch-block {
             transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
             user-select: none;
+            position: relative;
         }
 
         .scratch-block:hover {
@@ -47,18 +48,87 @@
         }
 
         .block-hat {
-            border-top-left-radius: 18px;
-            border-top-right-radius: 18px;
-            border-bottom-left-radius: 10px;
-            border-bottom-right-radius: 10px;
+            border-top-left-radius: 22px;
+            border-top-right-radius: 22px;
+            border-bottom-left-radius: 8px;
+            border-bottom-right-radius: 8px;
+            margin-top: 6px;
+        }
+
+        .block-hat::before {
+            content: '';
+            position: absolute;
+            top: -7px;
+            left: 16px;
+            width: 58px;
+            height: 8px;
+            background: inherit;
+            border-top-left-radius: 12px;
+            border-top-right-radius: 12px;
         }
 
         .block-stack {
-            border-radius: 10px;
+            border-radius: 8px;
         }
 
         .block-c {
-            border-radius: 12px;
+            border-radius: 10px;
+        }
+
+        /* Puzzlowe wypustki łączące klocki jak w Scratchu */
+        .puzzle-notch-top::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 22px;
+            width: 24px;
+            height: 5px;
+            background-color: #0b0f17;
+            border-bottom-left-radius: 6px;
+            border-bottom-right-radius: 6px;
+            z-index: 2;
+        }
+
+        .puzzle-notch-bottom::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 22px;
+            width: 24px;
+            height: 5px;
+            background: inherit;
+            border-bottom-left-radius: 6px;
+            border-bottom-right-radius: 6px;
+            z-index: 3;
+        }
+
+        /* Strefa wpinania klocka pomiędzy istniejącymi klockami */
+        .snap-connector {
+            height: 10px;
+            margin: -2px 0;
+            border-radius: 6px;
+            transition: all 0.14s ease;
+            position: relative;
+            z-index: 10;
+        }
+
+        .snap-connector.drop-zone-active {
+            height: 26px;
+            margin: 4px 0;
+            background-color: rgba(52, 211, 153, 0.22) !important;
+            outline: 2px dashed #34d399;
+        }
+
+        .snap-connector.drop-zone-active::after {
+            content: 'Wepnij klocek tutaj';
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 700;
+            color: #6ee7b7;
         }
 
         .drop-zone-active {
@@ -92,6 +162,13 @@
     <!-- Górny pasek aplikacji -->
     <header class="bg-mc-panel border-b border-mc-border px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div class="flex items-center gap-3">
+            <!-- Przycisk Admin Panel w lewym górnym rogu (widoczny po wpisaniu KODU ADMIN lub dla rangi ADMIN) -->
+            <button id="adminPanelCornerBtn" type="button" onclick="openAdminPanelModal()"
+                class="hidden px-3 py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-500 hover:to-amber-500 text-white shadow-lg shadow-rose-950/60 border border-rose-300/40 transition cursor-pointer items-center gap-1.5">
+                <i class="fa-solid fa-crown"></i>
+                <span>Admin Panel</span>
+            </button>
+
             <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-950/60">
                 <i class="fa-solid fa-cubes text-white text-lg"></i>
             </div>
@@ -105,158 +182,1318 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="loadExampleProject(false)"
-                class="px-3 py-2 rounded-xl text-xs font-semibold bg-mc-card hover:bg-slate-700 border border-mc-border text-slate-200 transition cursor-pointer flex items-center gap-1.5">
-                <i class="fa-solid fa-wand-magic-sparkles text-amber-400"></i>
-                <span>Przykład</span>
-            </button>
-            <button type="button" onclick="clearWorkspace()"
-                class="px-3 py-2 rounded-xl text-xs font-semibold bg-mc-card hover:bg-rose-950/70 border border-mc-border hover:border-rose-500/40 text-rose-300 transition cursor-pointer flex items-center gap-1.5">
-                <i class="fa-solid fa-trash-can"></i>
-                <span>Wyczyść</span>
-            </button>
-            <button type="button" onclick="downloadJavaFile()"
-                class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-950/50 transition cursor-pointer flex items-center gap-1.5">
-                <i class="fa-solid fa-download"></i>
-                <span>Pobierz .java</span>
+            <!-- Panel konta i zapisu w chmurze -->
+            <div id="userAccountBadge" class="hidden items-center gap-2 bg-mc-card border border-mc-border rounded-xl px-3 py-1.5 text-xs">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <div class="flex items-center gap-1.5">
+                    <span id="loggedUserLabel" class="font-bold text-emerald-300 max-w-[130px] truncate">Gracz</span>
+                    <span id="loggedRankBadge" class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-600">CZLONEK</span>
+                </div>
+                <button type="button" onclick="openRewardModal()"
+                    class="ml-1 px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-500/30 to-yellow-500/30 hover:from-amber-500/50 hover:to-yellow-500/50 text-amber-200 border border-amber-400/40 font-extrabold transition cursor-pointer">
+                    <i class="fa-solid fa-gift mr-1"></i>NAGRODA
+                </button>
+                <button type="button" onclick="openHistoryModal()"
+                    class="px-2.5 py-1 rounded-lg bg-purple-600/25 hover:bg-purple-600/40 text-purple-300 border border-purple-500/30 font-semibold transition cursor-pointer">
+                    <i class="fa-solid fa-clock-rotate-left mr-1"></i>Historia
+                </button>
+                <button type="button" onclick="openProjectsModal()"
+                    class="px-2.5 py-1 rounded-lg bg-sky-600/25 hover:bg-sky-600/40 text-sky-300 border border-sky-500/30 font-semibold transition cursor-pointer">
+                    <i class="fa-solid fa-folder-open mr-1"></i>Moje skrypty
+                </button>
+                <button type="button" onclick="saveCurrentProjectToCloud()"
+                    class="px-2.5 py-1 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/30 font-semibold transition cursor-pointer">
+                    <i class="fa-solid fa-cloud-arrow-up mr-1"></i>Zapisz
+                </button>
+                <button type="button" onclick="logoutUserAccount()" title="Wyloguj się"
+                    class="text-slate-400 hover:text-rose-400 px-1.5 transition cursor-pointer">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                </button>
+            </div>
+
+            <button id="openAuthBtn" type="button" onclick="openAuthModal('register')"
+                class="px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg transition cursor-pointer flex items-center gap-1.5">
+                <i class="fa-solid fa-user-plus"></i>
+                <span>Załóż konto / Zaloguj</span>
             </button>
         </div>
     </header>
 
-    <!-- Przełącznik zakładek widoczny na mniejszych ekranach -->
-    <div class="lg:hidden grid grid-cols-3 bg-mc-panel border-b border-mc-border p-1.5 gap-1.5 shrink-0">
-        <button id="mobile-tab-palette" type="button" onclick="switchMobileTab('palette')"
-            class="py-2 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition cursor-pointer">
-            Klocki
-        </button>
-        <button id="mobile-tab-workspace" type="button" onclick="switchMobileTab('workspace')"
-            class="py-2 rounded-lg text-xs font-semibold bg-mc-card text-slate-300 transition cursor-pointer">
-            Skrypt
-        </button>
-        <button id="mobile-tab-code" type="button" onclick="switchMobileTab('code')"
-            class="py-2 rounded-lg text-xs font-semibold bg-mc-card text-slate-300 transition cursor-pointer">
-            Kod Java
-        </button>
-    </div>
-
-    <!-- Główny układ 3 kolumn -->
-    <main class="flex-1 flex flex-col lg:flex-row min-h-0">
-
-        <!-- LEWA KOLUMNA: PALETA KLOCKÓW -->
-        <aside id="panel-palette" class="w-full lg:w-80 xl:w-96 bg-mc-panel border-r border-mc-border flex flex-col shrink-0 overflow-y-auto p-4 gap-5">
-            <div class="bg-mc-card/80 border border-mc-border rounded-xl p-3 text-xs text-slate-300 flex items-start gap-2.5">
-                <i class="fa-solid fa-circle-info text-sky-400 mt-0.5 shrink-0"></i>
-                <p>Przeciągnij klocek na środek lub <strong>kliknij go</strong>. Bloki warunkowe i pętle obejmują klocki umieszczone w ich wnętrzu.</p>
-            </div>
-
-            <!-- Wyszukiwarka klocków i efektów -->
-            <div class="relative">
-                <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                <input id="paletteSearchInput" type="text" oninput="handlePaletteSearch(this.value)"
-                    placeholder="Szukaj klocka lub efektu (np. speed, night_vision)..."
-                    class="w-full bg-mc-card border border-mc-border rounded-xl pl-8 pr-8 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500">
-                <button id="clearPaletteSearchBtn" type="button" onclick="clearPaletteSearch()"
-                    class="hidden text-slate-400 hover:text-white text-xs absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
-                    title="Wyczyść wyszukiwanie">
+    <!-- Modal Logowania i Tworzenia Konta (wyświetlany na start) -->
+    <div id="authModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 backdrop-blur-md p-4">
+        <div class="w-full max-w-md rounded-2xl bg-mc-panel border border-indigo-500/40 shadow-2xl overflow-hidden">
+            <div class="p-4 border-b border-mc-border flex items-center justify-between bg-gradient-to-r from-indigo-950/70 to-slate-950/70">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center text-indigo-300">
+                        <i class="fa-solid fa-user-shield"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-extrabold text-white">Konto Twórcy — MC Java Block Studio</h2>
+                        <p class="text-[11px] text-slate-400">Załóż nowe konto lub zaloguj się na istniejące</p>
+                    </div>
+                </div>
+                <button id="closeAuthModalBtn" type="button" onclick="closeAuthModal()"
+                    class="hidden text-slate-400 hover:text-white p-1.5 rounded-lg cursor-pointer">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
 
-            <!-- Kategoria 1: Start / Wyzwalacze -->
-            <section>
-                <h2 class="text-[11px] font-bold uppercase tracking-wider text-amber-400 mb-2.5 flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-                    <span>Start / Wyzwalacze</span>
-                </h2>
-                <div id="palette-triggers" class="flex flex-col gap-2"></div>
-            </section>
-
-            <!-- Kategoria 2: Akcje Gracza -->
-            <section>
-                <h2 class="text-[11px] font-bold uppercase tracking-wider text-sky-400 mb-2.5 flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
-                    <span>Akcje Gracza</span>
-                </h2>
-                <div id="palette-player-actions" class="flex flex-col gap-2"></div>
-            </section>
-
-            <!-- Kategoria 3: Świat i Efekty -->
-            <section>
-                <h2 class="text-[11px] font-bold uppercase tracking-wider text-emerald-400 mb-2.5 flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                    <span>Świat i Efekty</span>
-                </h2>
-                <div id="palette-world-effects" class="flex flex-col gap-2"></div>
-            </section>
-
-            <!-- Kategoria 4: Logika i Warunki -->
-            <section>
-                <h2 class="text-[11px] font-bold uppercase tracking-wider text-purple-400 mb-2.5 flex items-center gap-2">
-                    <span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span>
-                    <span>Logika i Warunki</span>
-                </h2>
-                <div id="palette-logic" class="flex flex-col gap-2"></div>
-            </section>
-        </aside>
-
-        <!-- ŚRODKOWA KOLUMNA: OBSZAR ROBOCZY -->
-        <section id="panel-workspace" class="flex-1 bg-mc-bg flex flex-col min-w-0 overflow-y-auto p-4 sm:p-6">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-                <div>
-                    <h2 class="text-sm font-bold text-white flex items-center gap-2">
-                        <i class="fa-solid fa-layer-group text-emerald-400"></i>
-                        <span>Obszar roboczy skryptu</span>
-                    </h2>
-                    <p class="text-xs text-slate-400">Zmieniaj wartości pól bezpośrednio w klockach — kod Java aktualizuje się automatycznie.</p>
-                </div>
-                <span id="blockCountBadge" class="text-xs font-mono px-2.5 py-1 rounded-lg bg-mc-card border border-mc-border text-slate-300">
-                    0 klocków
-                </span>
-            </div>
-
-            <!-- Główna strefa upuszczania klocków -->
-            <div id="workspaceDropZone"
-                ondragover="handleZoneDragOver(event)"
-                ondragleave="handleZoneDragLeave(event)"
-                ondrop="handleZoneDrop(event, null)"
-                class="flex-1 min-h-[420px] rounded-2xl border-2 border-dashed border-mc-border/90 bg-slate-950/50 p-4 flex flex-col gap-2.5 transition">
-                <div id="workspaceBlocksContainer" class="flex flex-col gap-2.5"></div>
-            </div>
-        </section>
-
-        <!-- PRAWA KOLUMNA: PODGLĄD KODU JAVA I PLUGIN.YML -->
-        <aside id="panel-code" class="w-full lg:w-[440px] xl:w-[520px] bg-mc-panel border-t lg:border-t-0 lg:border-l border-mc-border flex flex-col shrink-0">
-            <div class="p-3.5 border-b border-mc-border flex flex-wrap items-center justify-between gap-2 bg-slate-950/40">
-                <div class="flex items-center gap-1.5">
-                    <button id="codeTabJava" type="button" onclick="switchCodeTab('java')"
-                        class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition cursor-pointer">
-                        SkryptPlugin.java
+            <div class="p-5">
+                <div class="grid grid-cols-2 gap-2 bg-mc-bg p-1 rounded-xl border border-mc-border mb-4">
+                    <button id="authTabLogin" type="button" onclick="switchAuthMode('login')"
+                        class="py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white transition cursor-pointer">
+                        Logowanie
                     </button>
-                    <button id="codeTabYml" type="button" onclick="switchCodeTab('yml')"
-                        class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-mc-card text-slate-300 hover:bg-slate-700 transition cursor-pointer">
-                        plugin.yml
+                    <button id="authTabRegister" type="button" onclick="switchAuthMode('register')"
+                        class="py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition cursor-pointer">
+                        Tworzenie konta
                     </button>
                 </div>
 
-                <button type="button" onclick="copyCurrentCode()"
-                    class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition cursor-pointer flex items-center gap-1.5">
-                    <i class="fa-regular fa-copy"></i>
-                    <span id="copyBtnLabel">Kopiuj</span>
+                <form id="authForm" onsubmit="handleAuthSubmit(event)" class="flex flex-col gap-3.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Nazwa użytkownika (Login)</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-user text-slate-500 text-xs absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                            <input id="authUsernameInput" type="text" required minlength="3" maxlength="24"
+                                placeholder="np. MistrzSkryptow"
+                                class="w-full bg-mc-bg border border-mc-border rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Hasło (min. 6 znaków)</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-key text-slate-500 text-xs absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                            <input id="authPasswordInput" type="password" required minlength="6"
+                                placeholder="••••••••"
+                                class="w-full bg-mc-bg border border-mc-border rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+                        </div>
+                    </div>
+
+                    <div id="authConfirmWrap" class="hidden">
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Powtórz hasło</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-shield-check text-slate-500 text-xs absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                            <input id="authPasswordConfirmInput" type="password" minlength="6"
+                                placeholder="••••••••"
+                                class="w-full bg-mc-bg border border-mc-border rounded-xl pl-9 pr-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500">
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between text-[11px] text-slate-400">
+                        <label class="flex items-center gap-2 cursor-pointer select-none">
+                            <input id="authRememberCheckbox" type="checkbox" checked class="accent-indigo-500 rounded cursor-pointer">
+                            <span>Zapamiętaj moje logowanie na tym urządzeniu</span>
+                        </label>
+                    </div>
+
+                    <div id="authErrorBox" class="hidden rounded-xl bg-rose-950/70 border border-rose-500/40 px-3 py-2 text-xs text-rose-200"></div>
+
+                    <button id="authSubmitBtn" type="submit"
+                        class="w-full py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg transition cursor-pointer mt-1">
+                        Zaloguj się do konta
+                    </button>
+                </form>
+
+                <div class="mt-4 pt-3 border-t border-mc-border/70 flex items-center gap-2 text-[11px] text-slate-400">
+                    <i class="fa-solid fa-lock text-emerald-400"></i>
+                    <span>Każde nowe konto otrzymuje rangę <strong class="text-slate-200">CZLONEK</strong> oraz własną historię skryptów.</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal NAGRODA / KOD NAGRODY / KOD ADMIN -->
+    <div id="rewardModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
+        <div class="w-full max-w-md rounded-2xl bg-mc-panel border border-amber-500/40 shadow-2xl overflow-hidden">
+            <div class="p-4 border-b border-mc-border flex items-center justify-between bg-gradient-to-r from-amber-950/60 to-slate-950/60">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300">
+                        <i class="fa-solid fa-gift text-base"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-extrabold text-white">Centrum Nagród i Kodów</h3>
+                        <p class="text-[11px] text-amber-200/80">Wpisz KOD NAGRODY lub KOD ADMIN</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeRewardModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
 
-            <div class="flex-1 overflow-auto p-4 bg-[#080c14]">
-                <pre id="codePreviewBlock" class="text-xs font-mono leading-relaxed text-emerald-200 whitespace-pre-wrap break-words"></pre>
-            </div>
-        </aside>
-    </main>
+            <form onsubmit="handleRedeemCodeSubmit(event)" class="p-5 flex flex-col gap-3.5">
+                <div>
+                    <label class="block text-xs font-bold text-amber-300 mb-1.5">KOD NAGRODY</label>
+                    <input id="rewardCodeInput" type="text" required maxlength="32"
+                        placeholder="Wpisz kod tutaj..."
+                        class="w-full bg-mc-bg border border-amber-500/40 rounded-xl px-4 py-3 text-center font-mono text-sm font-bold uppercase tracking-widest text-white focus:outline-none focus:border-amber-400">
+                </div>
 
-    <!-- Komunikat Toast (zamiast alert()) -->
-    <div id="toastNotification"
-        class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl bg-slate-900 border border-emerald-500/40 px-4 py-3 text-xs font-medium text-white shadow-2xl items-center gap-2.5">
-        <i class="fa-solid fa-circle-check text-emerald-400 text-sm"></i>
-        <span id="toastMessage">Gotowe!</span>
+                <div id="rewardFeedbackBox" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-medium"></div>
+
+                <button type="submit"
+                    class="w-full py-2.5 rounded-xl text-xs font-extrabold bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-slate-950 shadow-lg transition cursor-pointer">
+                    <i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i>Odbierz nagrodę / Aktywuj kod
+                </button>
+            </form>
+        </div>
     </div>
+
+    <!-- Modal ADMIN PANEL (Lewy górny róg) -->
+    <div id="adminPanelModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/90 backdrop-blur-md p-4">
+        <div class="w-full max-w-4xl rounded-2xl bg-mc-panel border border-rose-500/40 shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+            <div class="p-4 border-b border-mc-border flex items-center justify-between bg-gradient-to-r from-rose-950/70 via-slate-950 to-amber-950/50">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-rose-300">
+                        <i class="fa-solid fa-crown"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+                            <span>Admin Panel — Zarządzanie Członkami</span>
+                            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40">DOSTĘP ADMINA</span>
+                        </h3>
+                        <p class="text-[11px] text-slate-400">Podgląd kont, haseł (pomoc przy zapomnieniu), nadawanie rang i usuwanie kont</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeAdminPanelModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="px-4 py-3 border-b border-mc-border bg-slate-900/60 flex flex-wrap items-center justify-between gap-2">
+                <div class="relative flex-1 min-w-[200px]">
+                    <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    <input id="adminMemberSearchInput" type="text" oninput="renderAdminMembersList()"
+                        placeholder="Szukaj członka po nazwie lub randze..."
+                        class="w-full bg-mc-bg border border-mc-border rounded-xl pl-8 pr-3 py-1.5 text-xs text-white focus:outline-none focus:border-rose-400">
+                </div>
+                <div class="flex items-center gap-2 text-xs">
+                    <span id="adminTotalMembersBadge" class="px-2.5 py-1 rounded-lg bg-mc-card border border-mc-border text-slate-300 font-mono">0 członków</span>
+                    <button type="button" onclick="refreshAdminMembersList()"
+                        class="px-3 py-1.5 rounded-lg bg-rose-600/30 hover:bg-rose-600/50 text-rose-200 border border-rose-500/40 font-semibold transition cursor-pointer">
+                        <i class="fa-solid fa-rotate mr-1"></i>Odśwież
+                    </button>
+                </div>
+            </div>
+
+            <div id="adminMembersListContainer" class="p-4 overflow-y-auto flex flex-col gap-2.5 flex-1"></div>
+        </div>
+    </div>
+
+    <!-- Modal Moje Zapisane Skrypty -->
+    <div id="projectsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
+        <div class="w-full max-w-lg rounded-2xl bg-mc-panel border border-mc-border shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+            <div class="p-4 border-b border-mc-border flex items-center justify-between bg-slate-950/50">
+                <div>
+                    <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-folder-open text-sky-400"></i>
+                        <span>Twoje prywatne skrypty</span>
+                    </h3>
+                    <p id="projectsOwnerSubtitle" class="text-[11px] text-slate-400">Konto</p>
+                </div>
+                <button type="button" onclick="closeProjectsModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-4 border-b border-mc-border bg-slate-900/40 flex items-center gap-2">
+                <input id="projectNameInput" type="text" maxlength="40" placeholder="Nazwa nowego zapisu (np. SkryptVIP)..."
+                    class="flex-1 bg-mc-bg border border-mc-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-500">
+                <button type="button" onclick="saveCurrentProjectToCloud()"
+                    class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer shrink-0">
+                    Zapisz obecny
+                </button>
+            </div>
+
+            <div id="savedProjectsList" class="p-4 overflow-y-auto flex flex-col gap-2.5 flex-1"></div>
+        </div>
+    </div>
+
+    <!-- Modal Historia Skryptów -->
+    <div id="historyModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
+        <div class="w-full max-w-xl rounded-2xl bg-mc-panel border border-mc-border shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+            <div class="p-4 border-b border-mc-border flex items-center justify-between bg-slate-950/50">
+                <div>
+                    <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-clock-rotate-left text-amber-400"></i>
+                        <span>Historia tworzonych skryptów</span>
+                    </h3>
+                    <p id="historyOwnerSubtitle" class="text-[11px] text-slate-400">Wszystkie wersje zapisane na Twoim koncie</p>
+                </div>
+                <button type="button" onclick="closeHistoryModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="px-4 py-2.5 border-b border-mc-border bg-slate-900/50 flex items-center justify-between gap-2 text-[11px] text-slate-300">
+                <span>Każda edycja klocków jest automatycznie zapisywana w historii Twojego konta.</span>
+                <button type="button" onclick="recordScriptHistorySnapshot('Zapis ręczny')"
+                    class="px-2.5 py-1 rounded-lg bg-amber-600/30 hover:bg-amber-600/50 text-amber-200 border border-amber-500/30 font-semibold transition cursor-pointer shrink-0">
+                    <i class="fa-solid fa-camera mr-1"></i>Zapisz migawkę teraz
+                </button>
+            </div>
+
+            <div id="scriptHistoryList" class="p-4 overflow-y-auto flex flex-col gap-2.5 flex-1"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'mc-java-block-studio';
+        let db = null;
+        let auth = null;
+        let firebaseUser = null;
+
+        // Bezpieczne inicjowanie połączenia z bazą projektów
+        async function initCloudBackend() {
+            try {
+                if (typeof __firebase_config === 'undefined') return;
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, async (u) => {
+                    firebaseUser = u;
+                    if (u) {
+                        await restoreRememberedSession();
+                    }
+                });
+            } catch (e) {
+                console.warn('Tryb offline / brak konfiguracji chmury:', e);
+            }
+        }
+
+        // Szyfrowanie hasła (SHA-256 z solą) po stronie przeglądarki
+        async function hashPasswordWithSalt(password, salt) {
+            const encoder = new TextEncoder();
+            const data = encoder.encode(`${salt}::${password}::mcstudio`);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        function generateRandomSalt() {
+            const arr = new Uint8Array(16);
+            crypto.getRandomValues(arr);
+            return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        function normalizeUsername(raw) {
+            return String(raw || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+        }
+
+        const ADMIN_MASTER_CODE = 'ADMIN2026';
+        const REWARD_CODES_MAP = {
+            'START100': {
+                title: 'Pakiet Startowy Twórcy!',
+                desc: 'Odblokowano bonusowy szablon skryptu VIP na planszy!',
+                rank: null,
+                loadVipBonus: true
+            },
+            'VIPMC': {
+                title: 'Ranga VIP odblokowana!',
+                desc: 'Twoje konto otrzymało rangę VIP.',
+                rank: 'VIP',
+                loadVipBonus: false
+            },
+            'LEGEND': {
+                title: 'Ranga LEGENDA odblokowana!',
+                desc: 'Twoje konto otrzymało prestiżową rangę LEGENDA.',
+                rank: 'LEGENDA',
+                loadVipBonus: false
+            }
+        };
+
+        let currentAccount = null; // { accountId, username, displayName, rank, isAdmin, ownerToken }
+        let authMode = 'login';
+        let cachedAdminMembers = [];
+
+        async function saveSessionToCloud(rememberMe) {
+            try {
+                if (rememberMe && currentAccount) {
+                    localStorage.setItem('mcstudio_session', JSON.stringify(currentAccount));
+                } else {
+                    localStorage.removeItem('mcstudio_session');
+                }
+            } catch (e) {
+                console.warn('Nie udało się zapisać sesji lokalnej:', e);
+            }
+
+            if (!db || !firebaseUser) return;
+            try {
+                const sessionDocRef = doc(db, 'artifacts', appId, 'users', firebaseUser.uid, 'session', 'current');
+                if (rememberMe && currentAccount) {
+                    await setDoc(sessionDocRef, {
+                        accountId: currentAccount.accountId,
+                        username: currentAccount.username,
+                        displayName: currentAccount.displayName,
+                        rank: currentAccount.rank || 'CZLONEK',
+                        isAdmin: Boolean(currentAccount.isAdmin),
+                        ownerToken: currentAccount.ownerToken,
+                        updatedAt: Date.now()
+                    });
+                } else {
+                    await deleteDoc(sessionDocRef);
+                }
+            } catch (e) {
+                console.warn('Nie udało się zapisać sesji w chmurze:', e);
+            }
+        }
+
+        async function restoreRememberedSession() {
+            try {
+                let restored = null;
+                try {
+                    const localRaw = localStorage.getItem('mcstudio_session');
+                    if (localRaw) restored = JSON.parse(localRaw);
+                } catch (e) {}
+
+                if (!restored && db && firebaseUser) {
+                    const sessionDocRef = doc(db, 'artifacts', appId, 'users', firebaseUser.uid, 'session', 'current');
+                    const snap = await getDoc(sessionDocRef);
+                    if (snap.exists()) {
+                        restored = snap.data();
+                    }
+                }
+
+                if (!restored || !restored.accountId || !restored.ownerToken) return;
+
+                let freshRank = restored.rank || 'CZLONEK';
+                let freshAdmin = Boolean(restored.isAdmin);
+
+                if (db && firebaseUser) {
+                    const accountDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'studio_accounts', restored.accountId);
+                    const accSnap = await getDoc(accountDocRef);
+                    if (!accSnap.exists() || accSnap.data().ownerToken !== restored.ownerToken) {
+                        localStorage.removeItem('mcstudio_session');
+                        return;
+                    }
+                    const accData = accSnap.data();
+                    freshRank = accData.rank || freshRank;
+                    freshAdmin = Boolean(accData.isAdmin || freshRank === 'ADMIN');
+                }
+
+                currentAccount = {
+                    accountId: restored.accountId,
+                    username: restored.username || 'Gracz',
+                    displayName: restored.displayName || restored.username || 'Gracz',
+                    rank: freshRank,
+                    isAdmin: freshAdmin,
+                    ownerToken: restored.ownerToken
+                };
+
+                updateAccountUI();
+                closeAuthModal();
+                await loadAutoSavedWorkspace();
+                window.showToast(`Witaj ponownie, ${currentAccount.displayName}!`);
+            } catch (e) {
+                console.warn('Nie udało się przywrócić sesji:', e);
+            }
+        }
+
+        window.saveCurrentProjectToCloud = async function() {
+            if (!currentAccount) {
+                openAuthModal('login');
+                return;
+            }
+            if (!db || !firebaseUser) {
+                window.showToast('Trwa łączenie z serwerem zapisów...');
+                return;
+            }
+
+            const nameInput = document.getElementById('projectNameInput');
+            const rawName = (nameInput?.value || '').trim();
+            const title = rawName || `Skrypt ${new Date().toLocaleDateString('pl-PL')} ${new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}`;
+            const blocks = window.getWorkspaceBlocksState();
+            const projId = `${currentAccount.accountId}_${Date.now()}`;
+
+            try {
+                const projDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'studio_projects', projId);
+                await setDoc(projDocRef, {
+                    ownerAccountId: currentAccount.accountId,
+                    ownerUsername: currentAccount.username,
+                    ownerToken: currentAccount.ownerToken,
+                    title,
+                    blocksJson: JSON.stringify(blocks),
+                    updatedAt: Date.now()
+                });
+                if (nameInput) nameInput.value = '';
+                window.showToast(`Zapisano skrypt „${title}” na Twoim koncie!`);
+                const modal = document.getElementById('projectsModal');
+                if (modal && !modal.classList.contains('hidden')) {
+                    await refreshUserProjectsList();
+                }
+            } catch (e) {
+                window.showToast('Nie udało się zapisać skryptu.');
+            }
+        };
+
+        async function refreshUserProjectsList() {
+            const listEl = document.getElementById('savedProjectsList');
+            if (!listEl || !currentAccount || !db || !firebaseUser) return;
+
+            listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Ładowanie Twoich zapisanych skryptów...</p>';
+
+            try {
+                const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'studio_projects');
+                const snap = await getDocs(colRef);
+                const items = [];
+
+                snap.forEach(docSnap => {
+                    const data = docSnap.data();
+                    if (data.ownerAccountId === currentAccount.accountId && data.ownerToken === currentAccount.ownerToken) {
+                        items.push({ id: docSnap.id, ...data });
+                    }
+                });
+
+                items.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+
+                if (items.length === 0) {
+                    listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Nie masz jeszcze zapisanych skryptów. Wpisz nazwę powyżej i kliknij „Zapisz obecny”.</p>';
+                    return;
+                }
+
+                listEl.innerHTML = '';
+                items.forEach(proj => {
+                    const card = document.createElement('div');
+                    card.className = 'rounded-xl bg-mc-card border border-mc-border p-3 flex items-center justify-between gap-3';
+
+                    const info = document.createElement('div');
+                    info.className = 'min-w-0';
+
+                    const titleEl = document.createElement('div');
+                    titleEl.className = 'text-xs font-bold text-white truncate';
+                    titleEl.textContent = proj.title || 'Bez nazwy';
+
+                    const metaEl = document.createElement('div');
+                    metaEl.className = 'text-[11px] text-slate-400';
+                    metaEl.textContent = new Date(proj.updatedAt || Date.now()).toLocaleString('pl-PL');
+
+                    info.appendChild(titleEl);
+                    info.appendChild(metaEl);
+
+                    const actions = document.createElement('div');
+                    actions.className = 'flex items-center gap-1.5 shrink-0';
+
+                    const loadBtn = document.createElement('button');
+                    loadBtn.type = 'button';
+                    loadBtn.className = 'px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition cursor-pointer';
+                    loadBtn.innerHTML = '<i class="fa-solid fa-upload mr-1"></i>Wczytaj';
+                    loadBtn.addEventListener('click', () => {
+                        try {
+                            const parsed = JSON.parse(proj.blocksJson || '[]');
+                            window.setWorkspaceBlocksState(parsed);
+                            closeProjectsModal();
+                            window.showToast(`Wczytano skrypt „${proj.title}”!`);
+                        } catch (e) {
+                            window.showToast('Błąd odczytu zapisanego skryptu.');
+                        }
+                    });
+
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.title = 'Usuń zapis';
+                    delBtn.className = 'px-2 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white text-xs transition cursor-pointer';
+                    delBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+                    delBtn.addEventListener('click', async () => {
+                        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'studio_projects', proj.id));
+                        window.showToast('Usunięto zapisany skrypt.');
+                        await refreshUserProjectsList();
+                    });
+
+                    actions.appendChild(loadBtn);
+                    actions.appendChild(delBtn);
+
+                    card.appendChild(info);
+                    card.appendChild(actions);
+                    listEl.appendChild(card);
+                });
+            } catch (e) {
+                listEl.innerHTML = '<p class="text-xs text-rose-300 text-center py-6">Nie udało się pobrać zapisanych skryptów.</p>';
+            }
+        }
+
+        let autoSaveTimer = null;
+        let lastRecordedHistoryHash = '';
+
+        function summarizeBlocksForHistory(blocks) {
+            if (!Array.isArray(blocks) || blocks.length === 0) return 'Pusta plansza (0 klocków)';
+            const cmds = [];
+            let count = 0;
+            const walk = (arr) => {
+                arr.forEach(b => {
+                    count += 1;
+                    if (b.key === 'trigger_command') {
+                        const c = (b.values?.cmdName || '').trim();
+                        cmds.push(c ? `/${c}` : '/(brak nazwy)');
+                    } else if (b.key === 'trigger_action') {
+                        cmds.push(`Zdarzenie: ${b.values?.actionType || 'AKCJA'}`);
+                    }
+                    if (Array.isArray(b.children)) walk(b.children);
+                });
+            };
+            walk(blocks);
+            const prefix = cmds.length > 0 ? cmds.join(', ') : 'Skrypt bez wyzwalacza';
+            return `${prefix} • ${count} ${count === 1 ? 'klocek' : (count >= 2 && count <= 4 ? 'klocki' : 'klocków')}`;
+        }
+
+        window.recordScriptHistorySnapshot = async function(reason = 'Edycja') {
+            if (!currentAccount || !db || !firebaseUser) return;
+            const blocks = window.getWorkspaceBlocksState();
+            if (!Array.isArray(blocks) || blocks.length === 0) return;
+
+            const serialized = JSON.stringify(blocks);
+            if (reason === 'Edycja' && serialized === lastRecordedHistoryHash) return;
+            lastRecordedHistoryHash = serialized;
+
+            const histId = `${currentAccount.accountId}_${Date.now()}`;
+            try {
+                const histDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'studio_history', histId);
+                await setDoc(histDocRef, {
+                    ownerAccountId: currentAccount.accountId,
+                    ownerUsername: currentAccount.username,
+                    ownerToken: currentAccount.ownerToken,
+                    summary: summarizeBlocksForHistory(blocks),
+                    reason,
+                    blocksJson: serialized,
+                    createdAt: Date.now()
+                });
+                if (reason !== 'Edycja') {
+                    window.showToast('Dodano migawkę do historii skryptów!');
+                    const modal = document.getElementById('historyModal');
+                    if (modal && !modal.classList.contains('hidden')) {
+                        await refreshScriptHistoryList();
+                    }
+                }
+            } catch (e) {
+                console.warn('Nie udało się zapisać wpisu historii:', e);
+            }
+        };
+
+        window.scheduleAccountAutosave = function() {
+            if (!currentAccount || !db || !firebaseUser) return;
+            if (autoSaveTimer) clearTimeout(autoSaveTimer);
+            autoSaveTimer = setTimeout(async () => {
+                try {
+                    const autoDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'studio_autosave', currentAccount.accountId);
+                    await setDoc(autoDocRef, {
+                        ownerAccountId: currentAccount.accountId,
+                        ownerUsername: currentAccount.username,
+                        ownerToken: currentAccount.ownerToken,
+                        blocksJson: JSON.stringify(window.getWorkspaceBlocksState()),
+                        updatedAt: Date.now()
+                    });
+                    await window.recordScriptHistorySnapshot('Edycja');
+                } catch (e) {
+                    console.warn('Autozapis nie powiódł się:', e);
+                }
+            }, 900);
+        };
+
+        async function loadAutoSavedWorkspace() {
+            if (!currentAccount || !db || !firebaseUser) return;
+            try {
+                const autoDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'studio_autosave', currentAccount.accountId);
+                const snap = await getDoc(autoDocRef);
+                if (!snap.exists()) return;
+                const data = snap.data();
+                if (data.ownerAccountId === currentAccount.accountId && data.ownerToken === currentAccount.ownerToken && data.blocksJson) {
+                    const parsed = JSON.parse(data.blocksJson);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        window.setWorkspaceBlocksState(parsed);
+                    }
+                }
+            } catch (e) {
+                console.warn('Nie udało się wczytać ostatniego stanu klocków:', e);
+            }
+        }
+
+        window.openAuthModal = function(mode = 'login') {
+            switchAuthMode(mode);
+            const modal = document.getElementById('authModal');
+            const errBox = document.getElementById('authErrorBox');
+            const closeBtn = document.getElementById('closeAuthModalBtn');
+            if (errBox) errBox.classList.add('hidden');
+            if (closeBtn) {
+                closeBtn.classList.toggle('hidden', !currentAccount);
+            }
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        };
+
+        window.closeAuthModal = function() {
+            if (!currentAccount) return;
+            const modal = document.getElementById('authModal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        };
+
+        window.switchAuthMode = function(mode) {
+            authMode = mode === 'register' ? 'register' : 'login';
+            const loginTab = document.getElementById('authTabLogin');
+            const regTab = document.getElementById('authTabRegister');
+            const confirmWrap = document.getElementById('authConfirmWrap');
+            const submitBtn = document.getElementById('authSubmitBtn');
+            const errBox = document.getElementById('authErrorBox');
+
+            if (errBox) errBox.classList.add('hidden');
+
+            if (authMode === 'login') {
+                loginTab.className = 'py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white transition cursor-pointer';
+                regTab.className = 'py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition cursor-pointer';
+                confirmWrap.classList.add('hidden');
+                submitBtn.textContent = 'Zaloguj się do konta';
+            } else {
+                regTab.className = 'py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white transition cursor-pointer';
+                loginTab.className = 'py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition cursor-pointer';
+                confirmWrap.classList.remove('hidden');
+                submitBtn.textContent = 'Utwórz konto (Ranga: CZLONEK)';
+            }
+        };
+
+        function showAuthError(msg) {
+            const errBox = document.getElementById('authErrorBox');
+            if (!errBox) return;
+            errBox.textContent = msg;
+            errBox.classList.remove('hidden');
+        }
+
+        function getRankBadgeStyle(rank) {
+            const r = (rank || 'CZLONEK').toUpperCase();
+            if (r === 'ADMIN') return 'bg-rose-600/30 text-rose-200 border-rose-400/50';
+            if (r === 'MODERATOR') return 'bg-sky-600/30 text-sky-200 border-sky-400/50';
+            if (r === 'VIP' || r === 'LEGENDA') return 'bg-amber-500/30 text-amber-200 border-amber-400/50';
+            return 'bg-slate-800 text-slate-300 border-slate-600';
+        }
+
+        function updateAccountUI() {
+            const badge = document.getElementById('userAccountBadge');
+            const openBtn = document.getElementById('openAuthBtn');
+            const nameLabel = document.getElementById('loggedUserLabel');
+            const rankBadge = document.getElementById('loggedRankBadge');
+            const adminCornerBtn = document.getElementById('adminPanelCornerBtn');
+
+            if (currentAccount) {
+                const rank = (currentAccount.rank || 'CZLONEK').toUpperCase();
+                const hasAdmin = Boolean(currentAccount.isAdmin || rank === 'ADMIN');
+
+                if (badge) {
+                    badge.classList.remove('hidden');
+                    badge.classList.add('flex');
+                }
+                if (openBtn) openBtn.classList.add('hidden');
+                if (nameLabel) nameLabel.textContent = currentAccount.displayName;
+                if (rankBadge) {
+                    rankBadge.textContent = rank;
+                    rankBadge.className = `text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border ${getRankBadgeStyle(rank)}`;
+                }
+                if (adminCornerBtn) {
+                    adminCornerBtn.classList.toggle('hidden', !hasAdmin);
+                    adminCornerBtn.classList.toggle('flex', hasAdmin);
+                }
+            } else {
+                if (badge) {
+                    badge.classList.add('hidden');
+                    badge.classList.remove('flex');
+                }
+                if (openBtn) openBtn.classList.remove('hidden');
+                if (adminCornerBtn) {
+                    adminCornerBtn.classList.add('hidden');
+                    adminCornerBtn.classList.remove('flex');
+                }
+            }
+        }
+
+        window.updateAccountUI = updateAccountUI;
+        window.getCurrentAccountState = function() {
+            return currentAccount;
+        };
+
+        window.handleAuthSubmit = async function(e) {
+            e.preventDefault();
+            const rawUser = document.getElementById('authUsernameInput')?.value || '';
+            const cleanUser = normalizeUsername(rawUser);
+            const password = document.getElementById('authPasswordInput')?.value || '';
+            const confirmPass = document.getElementById('authPasswordConfirmInput')?.value || '';
+            const rememberMe = Boolean(document.getElementById('authRememberCheckbox')?.checked);
+
+            if (cleanUser.length < 3) {
+                showAuthError('Nazwa użytkownika musi mieć min. 3 znaki (litery, cyfry, _ lub -).');
+                return;
+            }
+            if (password.length < 6) {
+                showAuthError('Hasło musi składać się z minimum 6 znaków.');
+                return;
+            }
+
+            if (!db || !firebaseUser) {
+                showAuthError('Trwa łączenie z serwerem kont. Spróbuj ponownie za chwilę.');
+                return;
+            }
+
+            const accountDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'studio_accounts', cleanUser);
+
+            try {
+                if (authMode === 'register') {
+                    if (password !== confirmPass) {
+                        showAuthError('Podane hasła nie są identyczne.');
+                        return;
+                    }
+
+                    const existingSnap = await getDoc(accountDocRef);
+                    if (existingSnap.exists()) {
+                        showAuthError('Ta nazwa użytkownika jest już zajęta! Wybierz inną.');
+                        return;
+                    }
+
+                    const salt = generateRandomSalt();
+                    const passwordHash = await hashPasswordWithSalt(password, salt);
+                    const ownerToken = generateRandomSalt();
+
+                    await setDoc(accountDocRef, {
+                        accountId: cleanUser,
+                        username: cleanUser,
+                        displayName: rawUser.trim(),
+                        salt,
+                        passwordHash,
+                        recoveryPassword: password,
+                        rank: 'CZLONEK',
+                        isAdmin: false,
+                        ownerToken,
+                        createdAt: Date.now()
+                    });
+
+                    currentAccount = {
+                        accountId: cleanUser,
+                        username: cleanUser,
+                        displayName: rawUser.trim(),
+                        rank: 'CZLONEK',
+                        isAdmin: false,
+                        ownerToken
+                    };
+
+                    await saveSessionToCloud(rememberMe);
+                    updateAccountUI();
+                    closeAuthModal();
+                    window.scheduleAccountAutosave();
+                    window.showToast(`Utworzono konto ${currentAccount.displayName} z rangą CZLONEK!`);
+                } else {
+                    const existingSnap = await getDoc(accountDocRef);
+                    if (!existingSnap.exists()) {
+                        showAuthError('Nie znaleziono konta o takiej nazwie użytkownika.');
+                        return;
+                    }
+
+                    const accData = existingSnap.data();
+                    const checkHash = await hashPasswordWithSalt(password, accData.salt);
+
+                    if (checkHash !== accData.passwordHash) {
+                        showAuthError('Nieprawidłowe hasło! Dostęp zablokowany.');
+                        return;
+                    }
+
+                    const rank = accData.rank || 'CZLONEK';
+                    const isAdmin = Boolean(accData.isAdmin || rank === 'ADMIN');
+
+                    currentAccount = {
+                        accountId: accData.accountId || cleanUser,
+                        username: accData.username || cleanUser,
+                        displayName: accData.displayName || rawUser.trim(),
+                        rank,
+                        isAdmin,
+                        ownerToken: accData.ownerToken
+                    };
+
+                    await saveSessionToCloud(rememberMe);
+                    updateAccountUI();
+                    closeAuthModal();
+                    await loadAutoSavedWorkspace();
+                    window.showToast(`Zalogowano jako ${currentAccount.displayName} (${rank})!`);
+                }
+            } catch (err) {
+                showAuthError('Błąd podczas logowania/rejestracji. Spróbuj ponownie.');
+            }
+        };
+
+        window.logoutUserAccount = async function() {
+            currentAccount = null;
+            await saveSessionToCloud(false);
+            updateAccountUI();
+            openAuthModal('login');
+            window.showToast('Wylogowano z konta.');
+        };
+
+        // === NAGRODA / KOD NAGRODY / KOD ADMIN ===
+        window.openRewardModal = function() {
+            if (!currentAccount) {
+                openAuthModal('login');
+                return;
+            }
+            const modal = document.getElementById('rewardModal');
+            const input = document.getElementById('rewardCodeInput');
+            const fb = document.getElementById('rewardFeedbackBox');
+            if (input) input.value = '';
+            if (fb) fb.classList.add('hidden');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                setTimeout(() => input && input.focus(), 30);
+            }
+        };
+
+        window.closeRewardModal = function() {
+            const modal = document.getElementById('rewardModal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        };
+
+        function showRewardFeedback(msg, isSuccess) {
+            const fb = document.getElementById('rewardFeedbackBox');
+            if (!fb) return;
+            fb.textContent = msg;
+            fb.className = isSuccess
+                ? 'rounded-xl px-3.5 py-2.5 text-xs font-semibold bg-emerald-950/80 border border-emerald-500/40 text-emerald-200'
+                : 'rounded-xl px-3.5 py-2.5 text-xs font-semibold bg-rose-950/80 border border-rose-500/40 text-rose-200';
+            fb.classList.remove('hidden');
+        }
+
+        window.handleRedeemCodeSubmit = async function(e) {
+            e.preventDefault();
+            if (!currentAccount) return;
+
+            const rawCode = (document.getElementById('rewardCodeInput')?.value || '').trim().toUpperCase();
+            if (!rawCode) return;
+
+            // Sprawdzenie KODU ADMIN (odblokowuje Admin Panel w lewym górnym rogu dla 1 osoby)
+            if (rawCode === ADMIN_MASTER_CODE) {
+                try {
+                    if (db && firebaseUser) {
+                        const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'studio_accounts');
+                        const snap = await getDocs(colRef);
+                        let existingAdminOwner = null;
+                        snap.forEach(d => {
+                            const data = d.data();
+                            if (data.isAdmin && data.accountId !== currentAccount.accountId) {
+                                existingAdminOwner = data.displayName || data.username;
+                            }
+                        });
+
+                        if (existingAdminOwner) {
+                            showRewardFeedback(`KOD ADMIN został już wykorzystany przez: ${existingAdminOwner}! Tylko 1 osoba może aktywować ten kod.`, false);
+                            return;
+                        }
+
+                        const accRef = doc(db, 'artifacts', appId, 'public', 'data', 'studio_accounts', currentAccount.accountId);
+                        const accSnap = await getDoc(accRef);
+                        if (accSnap.exists()) {
+                            await setDoc(accRef, {
+                                ...accSnap.data(),
+                                rank: 'ADMIN',
+                                isAdmin: true
+                            });
+                        }
+                    }
+
+                    currentAccount.rank = 'ADMIN';
+                    currentAccount.isAdmin = true;
+                    await saveSessionToCloud(true);
+                    updateAccountUI();
+                    showRewardFeedback('Aktywowano KOD ADMIN! Przycisk Admin Panel pojawił się w lewym górnym rogu.', true);
+                    window.showToast('Odblokowano Admin Panel w lewym górnym rogu!');
+                } catch (err) {
+                    showRewardFeedback('Błąd podczas aktywacji KODU ADMIN.', false);
+                }
+                return;
+            }
+
+            const reward = REWARD_CODES_MAP[rawCode];
+            if (!reward) {
+                showRewardFeedback('Nieprawidłowy KOD NAGRODY! Sprawdź pisownię i spróbuj ponownie.', false);
+                return;
+            }
+
+            try {
+                if (reward.rank) {
+                    currentAccount.rank = reward.rank;
+                    if (db && firebaseUser) {
+                        const accRef = doc(db, 'artifacts', appId, 'public', 'data', 'studio_accounts', currentAccount.accountId);
+                        const accSnap = await getDoc(accRef);
+                        if (accSnap.exists()) {
+                            await setDoc(accRef, {
+                                ...accSnap.data(),
+                                rank: reward.rank
+                            });
+                        }
+                    }
+                    await saveSessionToCloud(true);
+                    updateAccountUI();
+                }
+
+                if (reward.loadVipBonus && typeof window.loadVipRewardTemplate === 'function') {
+                    window.loadVipRewardTemplate();
+                }
+
+                showRewardFeedback(`${reward.title} ${reward.desc}`, true);
+                window.showToast(reward.title);
+            } catch (err) {
+                showRewardFeedback('Nie udało się odebrać nagrody.', false);
+            }
+        };
+
+        // === ADMIN PANEL (ZARZĄDZANIE CZŁONKAMI, HASŁAMI I RANGAMI) ===
+        window.openAdminPanelModal = async function() {
+            if (!currentAccount || !(currentAccount.isAdmin || currentAccount.rank === 'ADMIN')) {
+                window.showToast('Brak dostępu do Admin Panelu!');
+                return;
+            }
+            const modal = document.getElementById('adminPanelModal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+            await refreshAdminMembersList();
+        };
+
+        window.closeAdminPanelModal = function() {
+            const modal = document.getElementById('adminPanelModal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        };
+
+        window.refreshAdminMembersList = async function() {
+            const container = document.getElementById('adminMembersListContainer');
+            if (!container || !db || !firebaseUser) return;
+
+            container.innerHTML = '<p class="text-xs text-slate-400 text-center py-8">Pobieranie listy wszystkich członków...</p>';
+
+            try {
+                const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'studio_accounts');
+                const snap = await getDocs(colRef);
+                const list = [];
+                snap.forEach(docSnap => {
+                    list.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                cachedAdminMembers = list;
+                renderAdminMembersList();
+            } catch (err) {
+                container.innerHTML = '<p class="text-xs text-rose-300 text-center py-8">Błąd podczas ładowania członków.</p>';
+            }
+        };
+
+        window.renderAdminMembersList = function() {
+            const container = document.getElementById('adminMembersListContainer');
+            const countBadge = document.getElementById('adminTotalMembersBadge');
+            const searchQuery = (document.getElementById('adminMemberSearchInput')?.value || '').trim().toLowerCase();
+            if (!container) return;
+
+            const filtered = cachedAdminMembers.filter(m => {
+                if (!searchQuery) return true;
+                const name = String(m.displayName || m.username || '').toLowerCase();
+                const rank = String(m.rank || 'CZLONEK').toLowerCase();
+                return name.includes(searchQuery) || rank.includes(searchQuery);
+            });
+
+            if (countBadge) {
+                countBadge.textContent = `${filtered.length} / ${cachedAdminMembers.length} członków`;
+            }
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<p class="text-xs text-slate-400 text-center py-8">Brak członków spełniających kryteria wyszukiwania.</p>';
+                return;
+            }
+
+            container.innerHTML = '';
+            const availableRanks = ['CZLONEK', 'VIP', 'LEGENDA', 'MODERATOR', 'ADMIN'];
+
+            filtered.forEach(member => {
+                const card = document.createElement('div');
+                card.className = 'rounded-xl bg-mc-card border border-mc-border p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+
+                const left = document.createElement('div');
+                left.className = 'flex flex-col gap-1 min-w-0';
+
+                const topLine = document.createElement('div');
+                topLine.className = 'flex flex-wrap items-center gap-2';
+
+                const nameEl = document.createElement('span');
+                nameEl.className = 'text-xs font-extrabold text-white';
+                nameEl.textContent = member.displayName || member.username;
+
+                const rankEl = document.createElement('span');
+                const currentRank = (member.rank || 'CZLONEK').toUpperCase();
+                rankEl.className = `text-[10px] font-mono font-bold px-2 py-0.5 rounded border ${getRankBadgeStyle(currentRank)}`;
+                rankEl.textContent = currentRank;
+
+                topLine.appendChild(nameEl);
+                topLine.appendChild(rankEl);
+
+                // Podgląd hasła do przypomnienia członkowi
+                const passRow = document.createElement('div');
+                passRow.className = 'flex items-center gap-2 text-[11px] text-slate-300';
+
+                const passLabel = document.createElement('span');
+                passLabel.className = 'text-slate-400';
+                passLabel.textContent = 'Hasło konta:';
+
+                const passVal = document.createElement('span');
+                passVal.className = 'font-mono font-bold bg-slate-950 border border-slate-700 rounded px-2 py-0.5 text-amber-300 select-all';
+                passVal.textContent = member.recoveryPassword ? '••••••••' : '(zaszyfrowane)';
+
+                const togglePassBtn = document.createElement('button');
+                togglePassBtn.type = 'button';
+                togglePassBtn.className = 'text-[11px] text-sky-400 hover:text-sky-300 font-semibold cursor-pointer';
+                togglePassBtn.innerHTML = '<i class="fa-solid fa-eye mr-1"></i>Pokaż hasło';
+                let revealed = false;
+                togglePassBtn.addEventListener('click', () => {
+                    revealed = !revealed;
+                    passVal.textContent = revealed ? (member.recoveryPassword || 'Brak podglądu') : '••••••••';
+                    togglePassBtn.innerHTML = revealed
+                        ? '<i class="fa-solid fa-eye-slash mr-1"></i>Ukryj'
+                        : '<i class="fa-solid fa-eye mr-1"></i>Pokaż hasło';
+                });
+
+                passRow.appendChild(passLabel);
+                passRow.appendChild(passVal);
+                if (member.recoveryPassword) {
+                    passRow.appendChild(togglePassBtn);
+                }
+
+                const dateRow = document.createElement('div');
+                dateRow.className = 'text-[10px] text-slate-500';
+                dateRow.textContent = `Dołączył: ${new Date(member.createdAt || Date.now()).toLocaleString('pl-PL')}`;
+
+                left.appendChild(topLine);
+                left.appendChild(passRow);
+                left.appendChild(dateRow);
+
+                // Prawa strona: zmiana rangi i usuwanie członka
+                const right = document.createElement('div');
+                right.className = 'flex items-center gap-2 shrink-0';
+
+                const rankSelect = document.createElement('select');
+                rankSelect.className = 'bg-mc-bg border border-mc-border rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white focus:outline-none focus:border-rose-400 cursor-pointer';
+                availableRanks.forEach(r => {
+                    const opt = document.createElement('option');
+                    opt.value = r;
+                    opt.textContent = `Ranga: ${r}`;
+                    if (r === currentRank) opt.selected = true;
+                    rankSelect.appendChild(opt);
+                });
+
+                rankSelect.addEventListener('change', async (e) => {
+                    const newRank = e.target.value;
+                    try {
+                        const accRef = doc(db, 'artifacts', appId, 'public', 'data', 'studio_accounts', member.id);
+                        await setDoc(accRef, {
+                            ...member,
+                            rank: newRank,
+                            isAdmin: newRank === 'ADMIN'
+                        });
+                        member.rank = newRank;
+                        member.isAdmin = newRank === 'ADMIN';
+                        if (currentAccount && currentAccount.accountId === member.id) {
+                            currentAccount.rank = newRank;
+                            currentAccount.isAdmin = newRank === 'ADMIN';
+                            updateAccountUI();
+                        }
+                        renderAdminMembersList();
+                        window.showToast(`Zmieniono rangę użytkownika ${member.displayName} na ${newRank}!`);
+                    } catch (err) {
+                        window.showToast('Nie udało się zmienić rangi.');
+                    }
+                });
+
+                right.appendChild(rankSelect);
+
+                if (member.id !== currentAccount.accountId) {
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.title = 'Usuń konto członka';
+                    delBtn.className = 'px-2.5 py-1.5 rounded-lg bg-rose-600/25 hover:bg-rose-600 text-rose-300 hover:text-white text-xs font-semibold transition cursor-pointer';
+                    delBtn.innerHTML = '<i class="fa-solid fa-user-xmark"></i>';
+                    delBtn.addEventListener('click', async () => {
+                        try {
+                            await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'studio_accounts', member.id));
+                            cachedAdminMembers = cachedAdminMembers.filter(x => x.id !== member.id);
+                            renderAdminMembersList();
+                            window.showToast(`Usunięto członka ${member.displayName}.`);
+                        } catch (err) {
+                            window.showToast('Nie udało się usunąć członka.');
+                        }
+                    });
+                    right.appendChild(delBtn);
+                }
+
+                card.appendChild(left);
+                card.appendChild(right);
+                container.appendChild(card);
+            });
+        };
+
+        window.openProjectsModal = async function() {
+            if (!currentAccount) {
+                openAuthModal('login');
+                return;
+            }
+            const modal = document.getElementById('projectsModal');
+            const sub = document.getElementById('projectsOwnerSubtitle');
+            if (sub) sub.textContent = `Konto: ${currentAccount.displayName} (${currentAccount.rank || 'CZLONEK'})`;
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+            await refreshUserProjectsList();
+        };
+
+        window.closeProjectsModal = function() {
+            const modal = document.getElementById('projectsModal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        };
+
+        window.openHistoryModal = async function() {
+            if (!currentAccount) {
+                openAuthModal('login');
+                return;
+            }
+            const modal = document.getElementById('historyModal');
+            const sub = document.getElementById('historyOwnerSubtitle');
+            if (sub) sub.textContent = `Historia konta: ${currentAccount.displayName} (${currentAccount.rank || 'CZLONEK'})`;
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+            await refreshScriptHistoryList();
+        };
+
+        window.closeHistoryModal = function() {
+            const modal = document.getElementById('historyModal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        };
+
+        async function refreshScriptHistoryList() {
+            const listEl = document.getElementById('scriptHistoryList');
+            if (!listEl || !currentAccount || !db || !firebaseUser) return;
+
+            listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Ładowanie historii Twoich skryptów...</p>';
+
+            try {
+                const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'studio_history');
+                const snap = await getDocs(colRef);
+                const entries = [];
+
+                snap.forEach(docSnap => {
+                    const data = docSnap.data();
+                    if (data.ownerAccountId === currentAccount.accountId && data.ownerToken === currentAccount.ownerToken) {
+                        entries.push({ id: docSnap.id, ...data });
+                    }
+                });
+
+                entries.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+                if (entries.length === 0) {
+                    listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Historia jest jeszcze pusta. Zacznij układać klocki, a każda wersja pojawi się tutaj automatycznie!</p>';
+                    return;
+                }
+
+                listEl.innerHTML = '';
+                entries.slice(0, 50).forEach((entry, idx) => {
+                    const card = document.createElement('div');
+                    card.className = 'rounded-xl bg-mc-card border border-mc-border p-3 flex items-center justify-between gap-3';
+
+                    const info = document.createElement('div');
+                    info.className = 'min-w-0';
+
+                    const topRow = document.createElement('div');
+                    topRow.className = 'flex items-center gap-2 mb-0.5';
+
+                    const badge = document.createElement('span');
+                    badge.className = 'text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                    badge.textContent = idx === 0 ? 'Najnowsza' : `#${entries.length - idx}`;
+
+                    const title = document.createElement('span');
+                    title.className = 'text-xs font-bold text-white truncate';
+                    title.textContent = entry.summary || 'Wersja skryptu';
+
+                    topRow.appendChild(badge);
+                    topRow.appendChild(title);
+
+                    const meta = document.createElement('div');
+                    meta.className = 'text-[11px] text-slate-400';
+                    meta.textContent = `${new Date(entry.createdAt || Date.now()).toLocaleString('pl-PL')} • ${entry.reason || 'Edycja'}`;
+
+                    info.appendChild(topRow);
+                    info.appendChild(meta);
+
+                    const actions = document.createElement('div');
+                    actions.className = 'flex items-center gap-1.5 shrink-0';
+
+                    const restoreBtn = document.createElement('button');
+                    restoreBtn.type = 'button';
+                    restoreBtn.className = 'px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold transition cursor-pointer';
+                    restoreBtn.innerHTML = '<i class="fa-solid fa-rotate-left mr-1"></i>Przywróć';
+                    restoreBtn.addEventListener('click', () => {
+                        try {
+                            const parsed = JSON.parse(entry.blocksJson || '[]');
+                            lastRecordedHistoryHash = entry.blocksJson || '';
+                            window.setWorkspaceBlocksState(parsed);
+                            closeHistoryModal();
+                            window.showToast('Przywrócono wybraną wersję z historii!');
+                        } catch (e) {
+                            window.showToast('Nie udało się przywrócić tej wersji.');
+                        }
+                    });
+
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.title = 'Usuń wpis z historii';
+                    delBtn.className = 'px-2 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white text-xs transition cursor-pointer';
+                    delBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+                    delBtn.addEventListener('click', async () => {
+                        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'studio_history', entry.id));
+                        window.showToast('Usunięto wpis z historii.');
+                        await refreshScriptHistoryList();
+                    });
+
+                    actions.appendChild(restoreBtn);
+                    actions.appendChild(delBtn);
+
+                    card.appendChild(info);
+                    card.appendChild(actions);
+                    listEl.appendChild(card);
+                });
+            } catch (err) {
+                listEl.innerHTML = '<p class="text-xs text-rose-300 text-center py-6">Nie udało się pobrać historii skryptów.</p>';
+            }
+        }
+
+        initCloudBackend();
+    </script>
 
     <script>
         /**
@@ -301,8 +1538,10 @@
                         options: [
                             { value: 'CHAT', text: 'Napisze na czacie' },
                             { value: 'JOIN', text: 'Wejdzie na serwer' },
+                            { value: 'QUIT', text: 'Wyjdzie z serwera' },
                             { value: 'RIGHT_CLICK', text: 'Kliknie PPM' },
-                            { value: 'BREAK_BLOCK', text: 'Zniszczy blok' }
+                            { value: 'BREAK_BLOCK', text: 'Zniszczy blok' },
+                            { value: 'DEATH', text: 'Zginie' }
                         ]
                     },
                     { name: 'chatWord', label: 'Słowo / wartość:', type: 'text', default: 'START', placeholder: 'np. START' }
@@ -328,6 +1567,78 @@
                 colorClass: 'bg-sky-600 border-sky-300 text-white',
                 fields: [
                     { name: 'text', label: 'Tekst:', type: 'text', default: '&aOdebrałeś nagrodę, &b{player}&a!', placeholder: 'Wiadomość z &a, &e i {player}' }
+                ]
+            },
+            action_title: {
+                category: 'player_actions',
+                type: 'action',
+                label: 'Pokaż tytuł na ekranie (Title)',
+                icon: 'fa-heading',
+                colorClass: 'bg-sky-600 border-sky-300 text-white',
+                fields: [
+                    { name: 'title', label: 'Tytuł:', type: 'text', default: '&6&lNAGRODA!', placeholder: 'Główny napis' },
+                    { name: 'subtitle', label: 'Podtytuł:', type: 'text', default: '&fOdebrano pakiet startowy', placeholder: 'Dolny napis' }
+                ]
+            },
+            action_actionbar: {
+                category: 'player_actions',
+                type: 'action',
+                label: 'Pokaż pasek akcji (ActionBar)',
+                icon: 'fa-window-minimize',
+                colorClass: 'bg-sky-600 border-sky-300 text-white',
+                fields: [
+                    { name: 'text', label: 'Tekst:', type: 'text', default: '&eAktywowano bonus dla {player}!', placeholder: 'Tekst nad paskiem HP' }
+                ]
+            },
+            action_teleport: {
+                category: 'player_actions',
+                type: 'action',
+                label: 'Teleportuj gracza na koordynaty',
+                icon: 'fa-location-crosshairs',
+                colorClass: 'bg-sky-600 border-sky-300 text-white',
+                fields: [
+                    { name: 'x', label: 'X:', type: 'number', default: 0 },
+                    { name: 'y', label: 'Y:', type: 'number', default: 100 },
+                    { name: 'z', label: 'Z:', type: 'number', default: 0 }
+                ]
+            },
+            action_heal: {
+                category: 'player_actions',
+                type: 'action',
+                label: 'Ulecz i nakarm gracza',
+                icon: 'fa-heart',
+                colorClass: 'bg-sky-600 border-sky-300 text-white',
+                fields: []
+            },
+            action_xp: {
+                category: 'player_actions',
+                type: 'action',
+                label: 'Dodaj poziomy XP graczowi',
+                icon: 'fa-star',
+                colorClass: 'bg-sky-600 border-sky-300 text-white',
+                fields: [
+                    { name: 'levels', label: 'Poziomy XP:', type: 'number', default: 5, min: 1, max: 1000 }
+                ]
+            },
+            action_gamemode: {
+                category: 'player_actions',
+                type: 'action',
+                label: 'Zmień tryb gry gracza',
+                icon: 'fa-gamepad',
+                colorClass: 'bg-sky-600 border-sky-300 text-white',
+                fields: [
+                    {
+                        name: 'mode',
+                        label: 'Tryb:',
+                        type: 'select',
+                        default: 'SURVIVAL',
+                        options: [
+                            { value: 'SURVIVAL', text: 'Przetrwanie (Survival)' },
+                            { value: 'CREATIVE', text: 'Kreatywny (Creative)' },
+                            { value: 'ADVENTURE', text: 'Przygoda (Adventure)' },
+                            { value: 'SPECTATOR', text: 'Obserwator (Spectator)' }
+                        ]
+                    }
                 ]
             },
             action_potion: {
@@ -388,6 +1699,14 @@
                     { name: 'poziom', label: 'Poziom:', type: 'number', default: 1, min: 1, max: 5 }
                 ]
             },
+            action_clear_effects: {
+                category: 'player_actions',
+                type: 'action',
+                label: 'Usuń wszystkie efekty mikstur',
+                icon: 'fa-ban',
+                colorClass: 'bg-sky-600 border-sky-300 text-white',
+                fields: []
+            },
 
             // === 3. ŚWIAT I EFEKTY ===
             action_sound: {
@@ -407,6 +1726,58 @@
                             { value: 'ENTITY_EXPERIENCE_ORB_PICKUP', text: 'XP Orb' },
                             { value: 'BLOCK_NOTE_BLOCK_PLING', text: 'Pling' },
                             { value: 'ENTITY_LIGHTNING_BOLT_THUNDER', text: 'Piorun' }
+                        ]
+                    }
+                ]
+            },
+            action_particle: {
+                category: 'world_effects',
+                type: 'action',
+                label: 'Wyświetl cząsteczki wokół gracza',
+                icon: 'fa-sparkles',
+                colorClass: 'bg-emerald-600 border-emerald-300 text-white',
+                fields: [
+                    {
+                        name: 'particle',
+                        label: 'Efekt:',
+                        type: 'select',
+                        default: 'HEART',
+                        options: [
+                            { value: 'HEART', text: 'Serduszka (HEART)' },
+                            { value: 'FLAME', text: 'Ogień (FLAME)' },
+                            { value: 'TOTEM', text: 'Totem nieśmiertelności (TOTEM)' },
+                            { value: 'VILLAGER_HAPPY', text: 'Szmaragdowe iskry' },
+                            { value: 'EXPLOSION_LARGE', text: 'Eksplozja' }
+                        ]
+                    },
+                    { name: 'count', label: 'Ilość:', type: 'number', default: 25, min: 1, max: 300 }
+                ]
+            },
+            action_lightning: {
+                category: 'world_effects',
+                type: 'action',
+                label: 'Uderz piorunem (efekt) w gracza',
+                icon: 'fa-cloud-bolt',
+                colorClass: 'bg-emerald-600 border-emerald-300 text-white',
+                fields: []
+            },
+            action_time_weather: {
+                category: 'world_effects',
+                type: 'action',
+                label: 'Ustaw czas lub pogodę na świecie',
+                icon: 'fa-sun',
+                colorClass: 'bg-emerald-600 border-emerald-300 text-white',
+                fields: [
+                    {
+                        name: 'setting',
+                        label: 'Ustaw:',
+                        type: 'select',
+                        default: 'DAY',
+                        options: [
+                            { value: 'DAY', text: 'Dzień (1000)' },
+                            { value: 'NIGHT', text: 'Noc (13000)' },
+                            { value: 'CLEAR', text: 'Słoneczna pogoda' },
+                            { value: 'STORM', text: 'Burza z deszczem' }
                         ]
                     }
                 ]
@@ -431,6 +1802,24 @@
                 colorClass: 'bg-purple-600 border-purple-300 text-white',
                 fields: [
                     { name: 'perm', label: 'Permisja:', type: 'text', default: 'vip.uzyj', placeholder: 'np. vip.uzyj' }
+                ]
+            },
+            logic_if_sneaking: {
+                category: 'logic',
+                type: 'container',
+                label: 'Jeśli gracz kuca (Shift)',
+                icon: 'fa-person-walking',
+                colorClass: 'bg-purple-600 border-purple-300 text-white',
+                fields: []
+            },
+            logic_if_health: {
+                category: 'logic',
+                type: 'container',
+                label: 'Jeśli gracz ma mniej HP niż',
+                icon: 'fa-heart-crack',
+                colorClass: 'bg-purple-600 border-purple-300 text-white',
+                fields: [
+                    { name: 'hp', label: 'HP (max 20):', type: 'number', default: 10, min: 1, max: 20 }
                 ]
             },
             logic_repeat: {
@@ -533,8 +1922,9 @@
                 if (!container) return;
 
                 const shapeClass = def.type === 'trigger' ? 'block-hat' : (def.type === 'container' ? 'block-c' : 'block-stack');
+                const notchClass = def.type === 'trigger' ? 'puzzle-notch-bottom' : 'puzzle-notch-top puzzle-notch-bottom';
                 const card = document.createElement('div');
-                card.className = `scratch-block ${shapeClass} ${def.colorClass} border-l-4 px-3 py-2.5 shadow-md cursor-grab flex items-center justify-between gap-2 text-xs font-semibold hover:brightness-110`;
+                card.className = `scratch-block ${shapeClass} ${notchClass} ${def.colorClass} border-l-4 px-3 py-2.5 shadow-md cursor-grab flex items-center justify-between gap-2 text-xs font-semibold hover:brightness-110`;
                 card.draggable = true;
 
                 const iconEl = document.createElement('i');
@@ -666,18 +2056,26 @@
             }
         }
 
-        function handleZoneDrop(e, targetParentId) {
+        function handleZoneDrop(e, targetParentId, insertIndex = null) {
             e.preventDefault();
             e.stopPropagation();
 
             document.querySelectorAll('.drop-zone-active').forEach(el => el.classList.remove('drop-zone-active'));
+
+            const insertIntoTarget = (arr, item) => {
+                if (typeof insertIndex === 'number' && insertIndex >= 0 && insertIndex <= arr.length) {
+                    arr.splice(insertIndex, 0, item);
+                } else {
+                    arr.push(item);
+                }
+            };
 
             if (!dragState) {
                 const droppedKey = e.dataTransfer ? e.dataTransfer.getData('text/plain') : '';
                 if (droppedKey && BLOCK_DEFINITIONS[droppedKey]) {
                     const targetArr = findArrayByParentId(targetParentId);
                     if (targetArr) {
-                        targetArr.push(createBlockInstance(droppedKey));
+                        insertIntoTarget(targetArr, createBlockInstance(droppedKey));
                         renderWorkspace();
                         updateCodeView();
                     }
@@ -689,7 +2087,7 @@
                 const newBlk = createBlockInstance(dragState.blockKey);
                 const targetArr = findArrayByParentId(targetParentId);
                 if (newBlk && targetArr) {
-                    targetArr.push(newBlk);
+                    insertIntoTarget(targetArr, newBlk);
                 }
             } else if (dragState.source === 'workspace') {
                 const sourceArr = findArrayByParentId(dragState.fromParentId);
@@ -699,7 +2097,15 @@
                     // Zapobieganie wrzuceniu kontenera do samego siebie
                     if (movedItem && movedItem.id !== targetParentId) {
                         const [extracted] = sourceArr.splice(dragState.fromIndex, 1);
-                        targetArr.push(extracted);
+                        let adjustedIndex = insertIndex;
+                        if (sourceArr === targetArr && typeof insertIndex === 'number' && dragState.fromIndex < insertIndex) {
+                            adjustedIndex = Math.max(0, insertIndex - 1);
+                        }
+                        if (typeof adjustedIndex === 'number' && adjustedIndex >= 0 && adjustedIndex <= targetArr.length) {
+                            targetArr.splice(adjustedIndex, 0, extracted);
+                        } else {
+                            targetArr.push(extracted);
+                        }
                     }
                 }
             }
@@ -707,6 +2113,15 @@
             dragState = null;
             renderWorkspace();
             updateCodeView();
+        }
+
+        function createSnapConnector(parentId, insertIndex) {
+            const slot = document.createElement('div');
+            slot.className = 'snap-connector';
+            slot.addEventListener('dragover', (e) => handleZoneDragOver(e));
+            slot.addEventListener('dragleave', (e) => handleZoneDragLeave(e));
+            slot.addEventListener('drop', (e) => handleZoneDrop(e, parentId, insertIndex));
+            return slot;
         }
 
         function countTotalBlocks(list) {
@@ -728,8 +2143,9 @@
             if (!def) return document.createElement('div');
 
             const shapeClass = def.type === 'trigger' ? 'block-hat' : (def.type === 'container' ? 'block-c' : 'block-stack');
+            const notchClass = def.type === 'trigger' ? 'puzzle-notch-bottom' : 'puzzle-notch-top puzzle-notch-bottom';
             const wrapper = document.createElement('div');
-            wrapper.className = `scratch-block ${shapeClass} ${def.colorClass} border-l-4 p-3 shadow-md flex flex-col gap-2.5`;
+            wrapper.className = `scratch-block ${shapeClass} ${notchClass} ${def.colorClass} border-l-4 p-3 shadow-md flex flex-col gap-2.5`;
             wrapper.draggable = true;
 
             wrapper.addEventListener('dragstart', (e) => {
@@ -1005,20 +2421,22 @@
             // Wnętrze kontenera dla klocków logicznych (np. Jeśli permisja, Powtórz X razy)
             if (def.type === 'container') {
                 const innerZone = document.createElement('div');
-                innerZone.className = 'ml-2 pl-3 border-l-2 border-white/30 bg-black/20 rounded-xl p-2.5 flex flex-col gap-2 min-h-[64px]';
+                innerZone.className = 'ml-2 pl-3 border-l-4 border-white/35 bg-black/25 rounded-r-xl rounded-bl-xl p-2.5 flex flex-col min-h-[64px]';
                 innerZone.addEventListener('dragover', (e) => handleZoneDragOver(e));
                 innerZone.addEventListener('dragleave', (e) => handleZoneDragLeave(e));
-                innerZone.addEventListener('drop', (e) => handleZoneDrop(e, blk.id));
+                innerZone.addEventListener('drop', (e) => handleZoneDrop(e, blk.id, null));
 
                 const children = Array.isArray(blk.children) ? blk.children : [];
                 if (children.length === 0) {
                     const emptyHint = document.createElement('div');
                     emptyHint.className = 'text-[11px] text-white/60 italic py-2 px-1';
-                    emptyHint.textContent = 'Przeciągnij tu klocki lub kliknij klocek w palecie...';
+                    emptyHint.textContent = 'Wepnij tu klocki lub kliknij klocek w palecie...';
                     innerZone.appendChild(emptyHint);
                 } else {
+                    innerZone.appendChild(createSnapConnector(blk.id, 0));
                     children.forEach((childBlk, childIdx) => {
                         innerZone.appendChild(buildSingleBlockElement(childBlk, blk.id, childIdx, children.length));
+                        innerZone.appendChild(createSnapConnector(blk.id, childIdx + 1));
                     });
                 }
 
@@ -1050,8 +2468,10 @@
                 `;
                 container.appendChild(placeholder);
             } else {
+                container.appendChild(createSnapConnector(null, 0));
                 workspaceBlocks.forEach((blk, idx) => {
                     container.appendChild(buildSingleBlockElement(blk, null, idx, workspaceBlocks.length));
+                    container.appendChild(createSnapConnector(null, idx + 1));
                 });
             }
 
@@ -1112,6 +2532,51 @@
                         lines.push(`${pad}}`);
                         break;
                     }
+                    case 'action_title': {
+                        const t = escapeJavaString(v.title || '').replace(/\{player\}/g, '" + player.getName() + "');
+                        const sub = escapeJavaString(v.subtitle || '').replace(/\{player\}/g, '" + player.getName() + "');
+                        lines.push(`${pad}if (player != null) {`);
+                        lines.push(`${pad}    player.sendTitle(ChatColor.translateAlternateColorCodes('&', "${t}"), ChatColor.translateAlternateColorCodes('&', "${sub}"), 10, 60, 10);`);
+                        lines.push(`${pad}}`);
+                        break;
+                    }
+                    case 'action_actionbar': {
+                        const msg = escapeJavaString(v.text || '').replace(/\{player\}/g, '" + player.getName() + "');
+                        lines.push(`${pad}if (player != null) {`);
+                        lines.push(`${pad}    player.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent(ChatColor.translateAlternateColorCodes('&', "${msg}")));`);
+                        lines.push(`${pad}}`);
+                        break;
+                    }
+                    case 'action_teleport': {
+                        const x = Number(v.x) || 0;
+                        const y = Number(v.y) || 100;
+                        const z = Number(v.z) || 0;
+                        lines.push(`${pad}if (player != null) {`);
+                        lines.push(`${pad}    player.teleport(new Location(player.getWorld(), ${x}.5, ${y}.0, ${z}.5));`);
+                        lines.push(`${pad}}`);
+                        break;
+                    }
+                    case 'action_heal': {
+                        lines.push(`${pad}if (player != null) {`);
+                        lines.push(`${pad}    player.setHealth(20.0);`);
+                        lines.push(`${pad}    player.setFoodLevel(20);`);
+                        lines.push(`${pad}}`);
+                        break;
+                    }
+                    case 'action_xp': {
+                        const lvls = Math.max(1, parseInt(v.levels, 10) || 5);
+                        lines.push(`${pad}if (player != null) {`);
+                        lines.push(`${pad}    player.giveExpLevels(${lvls});`);
+                        lines.push(`${pad}}`);
+                        break;
+                    }
+                    case 'action_gamemode': {
+                        const gm = v.mode || 'SURVIVAL';
+                        lines.push(`${pad}if (player != null) {`);
+                        lines.push(`${pad}    player.setGameMode(GameMode.${gm});`);
+                        lines.push(`${pad}}`);
+                        break;
+                    }
                     case 'action_potion': {
                         const eff = v.effect || 'SPEED';
                         const secs = Math.max(1, parseInt(v.seconds, 10) || 30);
@@ -1124,10 +2589,49 @@
                         lines.push(`${pad}}`);
                         break;
                     }
+                    case 'action_clear_effects': {
+                        lines.push(`${pad}if (player != null) {`);
+                        lines.push(`${pad}    for (PotionEffect active : player.getActivePotionEffects()) {`);
+                        lines.push(`${pad}        player.removePotionEffect(active.getType());`);
+                        lines.push(`${pad}    }`);
+                        lines.push(`${pad}}`);
+                        break;
+                    }
                     case 'action_sound': {
                         const snd = v.sound || 'ENTITY_PLAYER_LEVELUP';
                         lines.push(`${pad}if (player != null) {`);
                         lines.push(`${pad}    player.playSound(player.getLocation(), Sound.${snd}, 1.0f, 1.0f);`);
+                        lines.push(`${pad}}`);
+                        break;
+                    }
+                    case 'action_particle': {
+                        const part = v.particle || 'HEART';
+                        const cnt = Math.max(1, parseInt(v.count, 10) || 25);
+                        lines.push(`${pad}if (player != null) {`);
+                        lines.push(`${pad}    player.getWorld().spawnParticle(Particle.${part}, player.getLocation().add(0, 1, 0), ${cnt}, 0.5, 0.5, 0.5, 0.05);`);
+                        lines.push(`${pad}}`);
+                        break;
+                    }
+                    case 'action_lightning': {
+                        lines.push(`${pad}if (player != null) {`);
+                        lines.push(`${pad}    player.getWorld().strikeLightningEffect(player.getLocation());`);
+                        lines.push(`${pad}}`);
+                        break;
+                    }
+                    case 'action_time_weather': {
+                        const st = v.setting || 'DAY';
+                        lines.push(`${pad}if (player != null) {`);
+                        if (st === 'DAY') {
+                            lines.push(`${pad}    player.getWorld().setTime(1000L);`);
+                        } else if (st === 'NIGHT') {
+                            lines.push(`${pad}    player.getWorld().setTime(13000L);`);
+                        } else if (st === 'CLEAR') {
+                            lines.push(`${pad}    player.getWorld().setStorm(false);`);
+                            lines.push(`${pad}    player.getWorld().setThundering(false);`);
+                        } else if (st === 'STORM') {
+                            lines.push(`${pad}    player.getWorld().setStorm(true);`);
+                            lines.push(`${pad}    player.getWorld().setThundering(true);`);
+                        }
                         lines.push(`${pad}}`);
                         break;
                     }
@@ -1139,6 +2643,19 @@
                     case 'logic_if_perm': {
                         const perm = escapeJavaString(v.perm || 'vip.uzyj');
                         lines.push(`${pad}if (player != null && player.hasPermission("${perm}")) {`);
+                        lines.push(...generateActionLines(blk.children || [], indentLevel + 1));
+                        lines.push(`${pad}}`);
+                        break;
+                    }
+                    case 'logic_if_sneaking': {
+                        lines.push(`${pad}if (player != null && player.isSneaking()) {`);
+                        lines.push(...generateActionLines(blk.children || [], indentLevel + 1));
+                        lines.push(`${pad}}`);
+                        break;
+                    }
+                    case 'logic_if_health': {
+                        const hp = Math.max(1, Math.min(20, parseInt(v.hp, 10) || 10));
+                        lines.push(`${pad}if (player != null && player.getHealth() < ${hp}.0) {`);
                         lines.push(...generateActionLines(blk.children || [], indentLevel + 1));
                         lines.push(`${pad}}`);
                         break;
@@ -1170,8 +2687,13 @@
             const javaLines = [
                 'package pl.twojserwer.skrypt;',
                 '',
+                'import net.md_5.bungee.api.ChatMessageType;',
+                'import net.md_5.bungee.api.chat.TextComponent;',
                 'import org.bukkit.Bukkit;',
                 'import org.bukkit.ChatColor;',
+                'import org.bukkit.GameMode;',
+                'import org.bukkit.Location;',
+                'import org.bukkit.Particle;',
                 'import org.bukkit.Sound;',
                 'import org.bukkit.command.Command;',
                 'import org.bukkit.command.CommandSender;',
@@ -1179,9 +2701,11 @@
                 'import org.bukkit.event.EventHandler;',
                 'import org.bukkit.event.Listener;',
                 'import org.bukkit.event.block.BlockBreakEvent;',
+                'import org.bukkit.event.entity.PlayerDeathEvent;',
                 'import org.bukkit.event.player.AsyncPlayerChatEvent;',
                 'import org.bukkit.event.player.PlayerInteractEvent;',
                 'import org.bukkit.event.player.PlayerJoinEvent;',
+                'import org.bukkit.event.player.PlayerQuitEvent;',
                 'import org.bukkit.plugin.java.JavaPlugin;',
                 'import org.bukkit.potion.PotionEffect;',
                 'import org.bukkit.potion.PotionEffectType;',
@@ -1275,6 +2799,13 @@
                     javaLines.push('        Player player = event.getPlayer();');
                     javaLines.push(...generateActionLines(topActions, 2));
                     javaLines.push('    }');
+                } else if (actType === 'QUIT') {
+                    javaLines.push('');
+                    javaLines.push('    @EventHandler');
+                    javaLines.push('    public void onQuit(PlayerQuitEvent event) {');
+                    javaLines.push('        Player player = event.getPlayer();');
+                    javaLines.push(...generateActionLines(topActions, 2));
+                    javaLines.push('    }');
                 } else if (actType === 'RIGHT_CLICK') {
                     javaLines.push('');
                     javaLines.push('    @EventHandler');
@@ -1287,6 +2818,13 @@
                     javaLines.push('    @EventHandler');
                     javaLines.push('    public void onBreak(BlockBreakEvent event) {');
                     javaLines.push('        Player player = event.getPlayer();');
+                    javaLines.push(...generateActionLines(topActions, 2));
+                    javaLines.push('    }');
+                } else if (actType === 'DEATH') {
+                    javaLines.push('');
+                    javaLines.push('    @EventHandler');
+                    javaLines.push('    public void onDeath(PlayerDeathEvent event) {');
+                    javaLines.push('        Player player = event.getEntity();');
                     javaLines.push(...generateActionLines(topActions, 2));
                     javaLines.push('    }');
                 }
@@ -1343,46 +2881,37 @@
                     tabJavaBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-mc-card text-slate-300 hover:bg-slate-700 transition cursor-pointer';
                 }
             }
+
+            if (typeof window.scheduleAccountAutosave === 'function') {
+                window.scheduleAccountAutosave();
+            }
         }
 
-        /**
-         * Przełącza zakładkę podglądu kodu po prawej stronie
-         */
-        function switchCodeTab(tabName) {
-            activeCodeTab = tabName === 'yml' ? 'yml' : 'java';
+        function switchCodeTab(tab) {
+            activeCodeTab = tab === 'yml' ? 'yml' : 'java';
             updateCodeView();
         }
 
-        /**
-         * Kopiuje aktualnie wyświetlany kod do schowka
-         */
         function copyCurrentCode() {
-            const content = activeCodeTab === 'yml' ? buildPluginYml() : buildJavaSource();
-            const labelEl = document.getElementById('copyBtnLabel');
-
+            const codeText = activeCodeTab === 'yml' ? buildPluginYml() : buildJavaSource();
+            const textarea = document.createElement('textarea');
+            textarea.value = codeText;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
             try {
-                const tempTextarea = document.createElement('textarea');
-                tempTextarea.value = content;
-                tempTextarea.setAttribute('readonly', '');
-                tempTextarea.style.position = 'fixed';
-                tempTextarea.style.opacity = '0';
-                document.body.appendChild(tempTextarea);
-                tempTextarea.select();
                 document.execCommand('copy');
-                document.body.removeChild(tempTextarea);
-
-                if (labelEl) {
-                    const prevText = labelEl.textContent;
-                    labelEl.textContent = 'Skopiowano!';
-                    setTimeout(() => {
-                        labelEl.textContent = prevText || 'Kopiuj';
-                    }, 1600);
+                const lbl = document.getElementById('copyBtnLabel');
+                if (lbl) {
+                    lbl.textContent = 'Skopiowano!';
+                    setTimeout(() => { lbl.textContent = 'Kopiuj'; }, 1600);
                 }
-
-                showToast(activeCodeTab === 'yml' ? 'Skopiowano plugin.yml!' : 'Skopiowano kod SkryptPlugin.java!');
-            } catch (err) {
+                showToast(`Skopiowano ${activeCodeTab === 'yml' ? 'plugin.yml' : 'kod Java'} do schowka!`);
+            } catch (e) {
                 showToast('Nie udało się skopiować kodu.');
             }
+            document.body.removeChild(textarea);
         }
 
         /**
@@ -1645,10 +3174,55 @@
         function initApp() {
             renderPalette();
             loadExampleProject(true);
+            if (typeof window.updateAccountUI === 'function') {
+                window.updateAccountUI();
+            }
+            const activeAcc = typeof window.getCurrentAccountState === 'function' ? window.getCurrentAccountState() : null;
+            if (!activeAcc && typeof window.openAuthModal === 'function') {
+                window.openAuthModal('register');
+            }
             if (window.innerWidth < 1024) {
                 switchMobileTab('workspace');
             }
         }
+
+        window.getWorkspaceBlocksState = function() {
+            return workspaceBlocks;
+        };
+
+        window.setWorkspaceBlocksState = function(newBlocks) {
+            workspaceBlocks = Array.isArray(newBlocks) ? newBlocks : [];
+            renderWorkspace();
+            updateCodeView();
+        };
+
+        window.loadVipRewardTemplate = function() {
+            const cmdTrigger = createBlockInstance('trigger_command');
+            if (cmdTrigger) {
+                cmdTrigger.values.cmdName = 'vipnagroda';
+                cmdTrigger.values.target = 'PLAYER';
+            }
+
+            const titleAct = createBlockInstance('action_title');
+            if (titleAct) {
+                titleAct.values.title = '&6&lPAKIET VIP!';
+                titleAct.values.subtitle = '&eOdebrano nagrodę z kodu!';
+            }
+
+            const particleAct = createBlockInstance('action_particle');
+            if (particleAct) {
+                particleAct.values.particle = 'TOTEM';
+                particleAct.values.count = 40;
+            }
+
+            const lightningAct = createBlockInstance('action_lightning');
+
+            workspaceBlocks = [cmdTrigger, titleAct, particleAct, lightningAct].filter(Boolean);
+            renderWorkspace();
+            updateCodeView();
+        };
+
+        window.showToast = showToast;
 
         initApp();
     </script>
