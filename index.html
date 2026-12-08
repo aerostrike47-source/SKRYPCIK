@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>szybki skrypt</title>
+    <title>MC Java Block Studio — Visual Plugin Builder</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -36,7 +36,6 @@
             overflow-x: hidden;
         }
 
-        /* Kształty klocków inspirowane blokami wizualnymi */
         .scratch-block {
             transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
             user-select: none;
@@ -75,7 +74,6 @@
             border-radius: 10px;
         }
 
-        /* Puzzlowe wypustki łączące klocki jak w Scratchu */
         .puzzle-notch-top::before {
             content: '';
             position: absolute;
@@ -102,7 +100,6 @@
             z-index: 3;
         }
 
-        /* Strefa wpinania klocka pomiędzy istniejącymi klockami */
         .snap-connector {
             height: 10px;
             margin: -2px 0;
@@ -137,7 +134,6 @@
             background-color: rgba(16, 185, 129, 0.12) !important;
         }
 
-        /* Ładniejszy pasek przewijania */
         ::-webkit-scrollbar {
             width: 7px;
             height: 7px;
@@ -162,7 +158,6 @@
     <!-- Górny pasek aplikacji -->
     <header class="bg-mc-panel border-b border-mc-border px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div class="flex items-center gap-3">
-            <!-- Przycisk Admin Panel w lewym górnym rogu (widoczny po wpisaniu KODU ADMIN lub dla rangi ADMIN) -->
             <button id="adminPanelCornerBtn" type="button" onclick="openAdminPanelModal()"
                 class="hidden px-3 py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-500 hover:to-amber-500 text-white shadow-lg shadow-rose-950/60 border border-rose-300/40 transition cursor-pointer items-center gap-1.5">
                 <i class="fa-solid fa-crown"></i>
@@ -174,22 +169,14 @@
             </div>
             <div>
                 <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white flex items-center gap-2">
-                    <span>szybki skrypt</span>
+                    <span>MC Java Block Studio</span>
                     <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Spigot / Paper</span>
                 </h1>
-                <p class="text-xs text-slate-400">Układaj klocki i generuj gotowy kod pluginu Java</p>
+                <p class="text-xs text-slate-400">Wizualny kreator pluginów Minecraft Java z klocków (jak Scratch)</p>
             </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-            <!-- Szybki dostęp do historii skryptów bez zbędnych opcji -->
-            <button type="button" onclick="openHistoryModal()"
-                class="px-3 py-2 rounded-xl text-xs font-bold bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-400/40 transition cursor-pointer flex items-center gap-1.5">
-                <i class="fa-solid fa-clock-rotate-left"></i>
-                <span>Historia skryptów</span>
-            </button>
-
-            <!-- Ukryte / opcjonalne konta (nie blokują startu aplikacji) -->
             <div id="userAccountBadge" class="hidden items-center gap-2 bg-mc-card border border-mc-border rounded-xl px-3 py-1.5 text-xs">
                 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                 <div class="flex items-center gap-1.5">
@@ -199,6 +186,10 @@
                 <button type="button" onclick="openRewardModal()"
                     class="ml-1 px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-500/30 to-yellow-500/30 hover:from-amber-500/50 hover:to-yellow-500/50 text-amber-200 border border-amber-400/40 font-extrabold transition cursor-pointer">
                     <i class="fa-solid fa-gift mr-1"></i>NAGRODA
+                </button>
+                <button type="button" onclick="openHistoryModal()"
+                    class="px-2.5 py-1 rounded-lg bg-amber-600/25 hover:bg-amber-600/40 text-amber-200 border border-amber-500/30 font-semibold transition cursor-pointer">
+                    <i class="fa-solid fa-clock-rotate-left mr-1"></i>Historia
                 </button>
                 <button type="button" onclick="openProjectsModal()"
                     class="px-2.5 py-1 rounded-lg bg-sky-600/25 hover:bg-sky-600/40 text-sky-300 border border-sky-500/30 font-semibold transition cursor-pointer">
@@ -215,20 +206,23 @@
             </div>
 
             <button id="openAuthBtn" type="button" onclick="openAuthModal('login')"
-                class="hidden px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600/80 hover:bg-indigo-500 text-white shadow-lg transition cursor-pointer items-center gap-1.5">
-                <i class="fa-solid fa-user"></i>
-                <span>Konto</span>
+                class="px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg transition cursor-pointer flex items-center gap-1.5">
+                <i class="fa-solid fa-user-lock"></i>
+                <span>Zaloguj / Załóż konto</span>
             </button>
         </div>
     </header>
 
-    <!-- Modal Logowania i Tworzenia Konta (otwierany tylko ręcznie na życzenie) -->
+    <!-- Modal Logowania i Tworzenia Konta -->
     <div id="authModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/90 backdrop-blur-md p-4">
+        <div class="w-full max-w-md rounded-2xl bg-mc-panel border border-mc-border shadow-2xl overflow-hidden">
+            <div class="p-4 border-b border-mc-border flex items-center justify-between bg-slate-950/60">
+                <div class="flex items-center gap-2.5">
                     <div class="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center text-indigo-300">
                         <i class="fa-solid fa-user-shield"></i>
                     </div>
                     <div>
-                        <h2 class="text-sm font-extrabold text-white">Konto Twórcy — szybki skrypt</h2>
+                        <h2 class="text-sm font-extrabold text-white">Konto Twórcy — MC Java Block Studio</h2>
                         <p class="text-[11px] text-slate-400">Załóż nowe konto lub zaloguj się na istniejące</p>
                     </div>
                 </div>
@@ -340,7 +334,7 @@
         </div>
     </div>
 
-    <!-- Modal ADMIN PANEL (Lewy górny róg) -->
+    <!-- Modal ADMIN PANEL -->
     <div id="adminPanelModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/90 backdrop-blur-md p-4">
         <div class="w-full max-w-4xl rounded-2xl bg-mc-panel border border-rose-500/40 shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
             <div class="p-4 border-b border-mc-border flex items-center justify-between bg-gradient-to-r from-rose-950/70 via-slate-950 to-amber-950/50">
@@ -456,7 +450,6 @@
 
     <!-- Główny 3-kolumnowy obszar roboczy -->
     <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 min-h-0">
-        <!-- Lewa kolumna: Paleta klocków -->
         <aside id="panel-palette" class="lg:col-span-3 bg-mc-panel border border-mc-border rounded-2xl flex flex-col overflow-hidden min-h-[380px] lg:max-h-[calc(100vh-92px)]">
             <div class="p-3.5 border-b border-mc-border bg-slate-950/40 flex flex-col gap-2.5">
                 <div class="flex items-center justify-between">
@@ -514,7 +507,6 @@
             </div>
         </aside>
 
-        <!-- Środkowa kolumna: Plansza układania klocków -->
         <section id="panel-workspace" class="lg:col-span-4 bg-mc-panel border border-mc-border rounded-2xl flex flex-col overflow-hidden min-h-[420px] lg:max-h-[calc(100vh-92px)]">
             <div class="p-3.5 border-b border-mc-border bg-slate-950/40 flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
@@ -546,7 +538,6 @@
             </div>
         </section>
 
-        <!-- Prawa kolumna: Podgląd kodu Java i plugin.yml -->
         <section id="panel-code" class="lg:col-span-5 bg-mc-panel border border-mc-border rounded-2xl flex flex-col overflow-hidden min-h-[420px] lg:max-h-[calc(100vh-92px)]">
             <div class="p-3.5 border-b border-mc-border bg-slate-950/40 flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5">
@@ -580,7 +571,6 @@
         </section>
     </main>
 
-    <!-- Dymek powiadomień (Toast) -->
     <div id="toastNotification" class="hidden fixed bottom-5 right-5 z-50 items-center gap-2.5 px-4 py-3 rounded-xl bg-mc-card border border-emerald-500/40 text-xs font-semibold text-white shadow-2xl">
         <i class="fa-solid fa-circle-check text-emerald-400 text-sm"></i>
         <span id="toastMessage">Gotowe!</span>
@@ -596,7 +586,6 @@
         let auth = null;
         let firebaseUser = null;
 
-        // Bezpieczne inicjowanie połączenia z bazą projektów
         async function initCloudBackend() {
             try {
                 if (typeof __firebase_config === 'undefined') return;
@@ -622,7 +611,6 @@
             }
         }
 
-        // Szyfrowanie hasła (SHA-256 z solą) po stronie przeglądarki
         async function hashPasswordWithSalt(password, salt) {
             const encoder = new TextEncoder();
             const data = encoder.encode(`${salt}::${password}::mcstudio`);
@@ -663,7 +651,7 @@
             }
         };
 
-        let currentAccount = null; // { accountId, username, displayName, rank, isAdmin, ownerToken }
+        let currentAccount = null;
         let authMode = 'login';
         let cachedAdminMembers = [];
 
@@ -1227,7 +1215,6 @@
             window.showToast('Wylogowano z konta.');
         };
 
-        // === NAGRODA / KOD NAGRODY / KOD ADMIN ===
         window.openRewardModal = function() {
             if (!currentAccount) {
                 openAuthModal('login');
@@ -1270,7 +1257,6 @@
             const rawCode = (document.getElementById('rewardCodeInput')?.value || '').trim().toUpperCase();
             if (!rawCode) return;
 
-            // Sprawdzenie KODU ADMIN (odblokowuje Admin Panel w lewym górnym rogu dla 1 osoby)
             if (rawCode === ADMIN_MASTER_CODE) {
                 try {
                     if (db && firebaseUser) {
@@ -1346,7 +1332,6 @@
             }
         };
 
-        // === ADMIN PANEL (ZARZĄDZANIE CZŁONKAMI, HASŁAMI I RANGAMI) ===
         window.openAdminPanelModal = async function() {
             if (!currentAccount || !(currentAccount.isAdmin || currentAccount.rank === 'ADMIN')) {
                 window.showToast('Brak dostępu do Admin Panelu!');
@@ -1436,7 +1421,6 @@
                 topLine.appendChild(nameEl);
                 topLine.appendChild(rankEl);
 
-                // Podgląd hasła do przypomnienia członkowi
                 const passRow = document.createElement('div');
                 passRow.className = 'flex items-center gap-2 text-[11px] text-slate-300';
 
@@ -1475,7 +1459,6 @@
                 left.appendChild(passRow);
                 left.appendChild(dateRow);
 
-                // Prawa strona: zmiana rangi i usuwanie członka
                 const right = document.createElement('div');
                 right.className = 'flex items-center gap-2 shrink-0';
 
@@ -2141,9 +2124,6 @@
             });
         }
 
-        /**
-         * Obsługa Drag & Drop w obszarze roboczym
-         */
         function handleZoneDragOver(e) {
             e.preventDefault();
             e.stopPropagation();
@@ -2196,7 +2176,6 @@
                 const targetArr = findArrayByParentId(targetParentId);
                 if (sourceArr && targetArr && dragState.fromIndex !== null) {
                     const movedItem = sourceArr[dragState.fromIndex];
-                    // Zapobieganie wrzuceniu kontenera do samego siebie
                     if (movedItem && movedItem.id !== targetParentId) {
                         const [extracted] = sourceArr.splice(dragState.fromIndex, 1);
                         let adjustedIndex = insertIndex;
@@ -2237,9 +2216,6 @@
             return total;
         }
 
-        /**
-         * Budowanie pojedynczego klocka DOM
-         */
         function buildSingleBlockElement(blk, parentId, index, totalSiblings) {
             const def = BLOCK_DEFINITIONS[blk.key];
             if (!def) return document.createElement('div');
@@ -2264,7 +2240,6 @@
                 }
             });
 
-            // Górny pasek klocka: ikona, nazwa i przyciski sterowania
             const headerRow = document.createElement('div');
             headerRow.className = 'flex items-center justify-between gap-2';
 
@@ -2328,7 +2303,6 @@
             headerRow.appendChild(controlsWrap);
             wrapper.appendChild(headerRow);
 
-            // Pola edycji parametrów klocka
             if (Array.isArray(def.fields) && def.fields.length > 0) {
                 const fieldsWrap = document.createElement('div');
                 fieldsWrap.className = 'flex flex-wrap items-center gap-2';
@@ -2520,7 +2494,6 @@
                 wrapper.appendChild(fieldsWrap);
             }
 
-            // Wnętrze kontenera dla klocków logicznych (np. Jeśli permisja, Powtórz X razy)
             if (def.type === 'container') {
                 const innerZone = document.createElement('div');
                 innerZone.className = 'ml-2 pl-3 border-l-4 border-white/35 bg-black/25 rounded-r-xl rounded-bl-xl p-2.5 flex flex-col min-h-[64px]';
@@ -2548,9 +2521,6 @@
             return wrapper;
         }
 
-        /**
-         * Renderuje cały obszar roboczy
-         */
         function renderWorkspace() {
             const container = document.getElementById('workspaceBlocksContainer');
             const badge = document.getElementById('blockCountBadge');
@@ -2583,27 +2553,18 @@
             }
         }
 
-        /**
-         * Pomocnicze funkcje generatora kodu Java i plugin.yml
-         */
         function escapeJavaString(str) {
             return String(str || '')
                 .replace(/\\/g, '\\\\')
                 .replace(/"/g, '\\"');
         }
 
-        function formatColorString(rawText) {
-            const safe = escapeJavaString(rawText);
-            return `ChatColor.translateAlternateColorCodes('&', "${safe}")`;
-        }
-
         function sanitizeCommandName(rawName) {
-            const cleaned = String(rawName || '')
+            return String(rawName || '')
                 .replace(/^\/+/, '')
                 .trim()
                 .toLowerCase()
                 .replace(/[^a-z0-9_-]/g, '');
-            return cleaned;
         }
 
         function generateActionLines(blocks, indentLevel) {
@@ -2878,7 +2839,6 @@
 
             javaLines.push('    }');
 
-            // Obsługa zdarzeń gracza
             actionTriggers.forEach(tr => {
                 const actType = tr.values?.actionType || 'CHAT';
                 const word = escapeJavaString(tr.values?.chatWord || 'START');
@@ -2962,9 +2922,6 @@
             return lines.join('\n');
         }
 
-        /**
-         * Odświeża widok podglądu kodu (Java lub plugin.yml)
-         */
         function updateCodeView() {
             const previewEl = document.getElementById('codePreviewBlock');
             const tabJavaBtn = document.getElementById('codeTabJava');
@@ -3016,9 +2973,6 @@
             document.body.removeChild(textarea);
         }
 
-        /**
-         * Pobiera wygenerowany plik SkryptPlugin.java
-         */
         function downloadJavaFile() {
             try {
                 const code = buildJavaSource();
@@ -3037,9 +2991,6 @@
             }
         }
 
-        /**
-         * Czyści obszar roboczy
-         */
         function clearWorkspace() {
             workspaceBlocks = [];
             renderWorkspace();
@@ -3047,9 +2998,6 @@
             showToast('Wyczyszczono obszar roboczy.');
         }
 
-        /**
-         * Ładuje przykładowy projekt
-         */
         function loadExampleProject(silent = false) {
             const cmdTrigger = createBlockInstance('trigger_command');
             if (cmdTrigger) {
@@ -3283,6 +3231,7 @@
             if (window.innerWidth < 1024) {
                 switchMobileTab('workspace');
             }
+            initCloudBackend();
         }
 
         window.getWorkspaceBlocksState = function() {
@@ -3322,6 +3271,17 @@
         };
 
         window.showToast = showToast;
+        window.switchCodeTab = switchCodeTab;
+        window.copyCurrentCode = copyCurrentCode;
+        window.downloadJavaFile = downloadJavaFile;
+        window.clearWorkspace = clearWorkspace;
+        window.loadExampleProject = loadExampleProject;
+        window.handlePaletteSearch = handlePaletteSearch;
+        window.clearPaletteSearch = clearPaletteSearch;
+        window.handleZoneDragOver = handleZoneDragOver;
+        window.handleZoneDragLeave = handleZoneDragLeave;
+        window.handleZoneDrop = handleZoneDrop;
+        window.switchMobileTab = switchMobileTab;
 
         initApp();
     </script>
