@@ -1,1315 +1,1656 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="pl" class="dark">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RówneBaller - Quizy Piłkarskie</title>
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    }
-
-    body {
-      background-color: #7f1d1d;
-      color: #1e293b;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-
-    /* SYSTEM LOGOWANIA / REJESTRACJI */
-    .auth-overlay {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: rgba(0, 0, 0, 0.8);
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      z-index: 1000;
-      padding: 20px;
-    }
-
-    .auth-container {
-      max-width: 420px;
-      background: #ffffff;
-      padding: 30px;
-      border-radius: 12px;
-      box-shadow: 0 15px 35px rgba(0,0,0,0.4);
-      width: 100%;
-      border-top: 5px solid #dc2626;
-      text-align: center;
-    }
-
-    .auth-container h2 {
-      margin-bottom: 10px;
-      color: #dc2626;
-    }
-
-    .auth-tabs {
-      display: flex;
-      margin-bottom: 20px;
-      border-bottom: 2px solid #e2e8f0;
-    }
-
-    .auth-tab {
-      flex: 1;
-      padding: 10px;
-      background: none;
-      border: none;
-      font-weight: bold;
-      cursor: pointer;
-      color: #64748b;
-      transition: color 0.2s;
-    }
-
-    .auth-tab.active {
-      color: #dc2626;
-      border-bottom: 3px solid #dc2626;
-      margin-bottom: -2px;
-    }
-
-    .form-group {
-      margin-bottom: 15px;
-      text-align: left;
-    }
-
-    .form-group label {
-      display: block;
-      margin-bottom: 6px;
-      font-size: 14px;
-      color: #475569;
-      font-weight: 600;
-    }
-
-    .form-group input {
-      width: 100%;
-      padding: 12px;
-      border-radius: 6px;
-      border: 1px solid #cbd5e1;
-      background: #f8fafc;
-      color: #0f172a;
-      font-size: 15px;
-    }
-
-    .form-group input:focus {
-      outline: none;
-      border-color: #dc2626;
-    }
-
-    .btn {
-      width: 100%;
-      padding: 12px;
-      background: #dc2626;
-      color: white;
-      border: none;
-      border-radius: 6px;
-      font-weight: bold;
-      cursor: pointer;
-      font-size: 15px;
-      transition: background 0.2s;
-    }
-
-    .btn:hover {
-      background: #b91c1c;
-    }
-
-    .auth-form-section {
-      display: none;
-    }
-
-    .auth-form-section.active {
-      display: block;
-    }
-
-    .auth-error {
-      color: #dc2626;
-      font-size: 13px;
-      margin-bottom: 15px;
-      font-weight: 600;
-    }
-
-    /* NAWIGACJA */
-    nav {
-      background: #ffffff;
-      padding: 15px 30px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 3px solid #dc2626;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
-    }
-
-    .nav-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .logo {
-      font-size: 22px;
-      font-weight: 800;
-      color: #dc2626;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      margin-right: 8px;
-    }
-
-    .btn-nav-action {
-      background: #f1f5f9;
-      color: #b91c1c;
-      border: 1px solid #fecaca;
-      padding: 8px 14px;
-      border-radius: 6px;
-      font-weight: bold;
-      cursor: pointer;
-      font-size: 14px;
-      transition: background 0.2s;
-    }
-
-    .btn-nav-action:hover {
-      background: #fee2e2;
-    }
-
-    .nav-right {
-      display: flex;
-      align-items: center;
-      gap: 15px;
-    }
-
-    .user-profile-badge {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: #f1f5f9;
-      padding: 6px 12px;
-      border-radius: 20px;
-      border: 1px solid #cbd5e1;
-      cursor: pointer;
-      transition: background 0.2s;
-    }
-
-    .user-profile-badge:hover {
-      background: #e2e8f0;
-    }
-
-    .user-profile-badge img {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      object-fit: cover;
-    }
-
-    .user-info-text {
-      font-size: 14px;
-      color: #475569;
-    }
-
-    .user-info-text strong {
-      color: #dc2626;
-    }
-
-    .btn-create-modal {
-      background: #dc2626;
-      color: white;
-      border: none;
-      padding: 8px 14px;
-      border-radius: 6px;
-      font-weight: bold;
-      cursor: pointer;
-      font-size: 14px;
-      transition: background 0.2s;
-    }
-
-    .btn-create-modal:hover {
-      background: #b91c1c;
-    }
-
-    /* POWITANIE */
-    #welcome-screen {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      text-align: center;
-      padding: 20px;
-      background: linear-gradient(135deg, #991b1b, #450a0a);
-    }
-
-    .welcome-text {
-      font-size: 30px;
-      font-weight: 800;
-      max-width: 850px;
-      line-height: 1.4;
-      color: #ffffff;
-      text-shadow: 0 2px 10px rgba(0,0,0,0.3);
-      margin-bottom: 30px;
-    }
-
-    .btn-next {
-      padding: 14px 40px;
-      font-size: 18px;
-      background: #ffffff;
-      color: #dc2626;
-      border: none;
-      border-radius: 30px;
-      font-weight: 800;
-      cursor: pointer;
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
-      transition: transform 0.2s, background 0.2s;
-    }
-
-    .btn-next:hover {
-      transform: translateY(-2px);
-      background: #f8fafc;
-    }
-
-    /* DASHBOARD QUIZÓW */
-    #dashboard-screen {
-      display: none;
-      padding: 30px;
-      max-width: 1050px;
-      margin: 0 auto;
-      width: 100%;
-      flex-direction: column;
-      gap: 30px;
-    }
-
-    .section-card {
-      background: #ffffff;
-      padding: 25px;
-      border-radius: 12px;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.15);
-    }
-
-    .section-title {
-      font-size: 22px;
-      color: #991b1b;
-      margin-bottom: 20px;
-      border-bottom: 2px solid #fee2e2;
-      padding-bottom: 10px;
-    }
-
-    /* LISTA QUIZÓW (GRID) */
-    .quiz-list {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 20px;
-    }
-
-    .quiz-card {
-      background: #f8fafc;
-      border: 2px solid #fecaca;
-      border-radius: 10px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      transition: transform 0.2s;
-    }
-
-    .quiz-card:hover {
-      transform: translateY(-3px);
-    }
-
-    .quiz-card img {
-      width: 100%;
-      height: 130px;
-      object-fit: cover;
-      background: #ffffff;
-    }
-
-    .quiz-card-content {
-      padding: 15px;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-
-    .quiz-card-title {
-      font-size: 16px;
-      font-weight: bold;
-      color: #991b1b;
-      margin-bottom: 8px;
-    }
-
-    .btn-play {
-      background: #dc2626;
-      color: white;
-      border: none;
-      padding: 9px;
-      border-radius: 6px;
-      font-weight: bold;
-      cursor: pointer;
-      margin-top: 10px;
-      transition: background 0.2s;
-      font-size: 14px;
-    }
-
-    .btn-play:hover {
-      background: #b91c1c;
-    }
-
-    .btn-play:disabled {
-      background: #cbd5e1;
-      cursor: not-allowed;
-    }
-
-    .cooldown-text {
-      font-size: 12px;
-      color: #dc2626;
-      font-weight: bold;
-      margin-top: 10px;
-      text-align: center;
-    }
-
-    /* MODALE */
-    #modal-overlay, #quiz-modal-overlay, #profile-modal-overlay, #ranking-modal-overlay, #view-profile-modal-overlay, #info-modal-overlay {
-      display: none;
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: rgba(0, 0, 0, 0.7);
-      z-index: 100;
-      justify-content: center;
-      align-items: center;
-      padding: 20px;
-      overflow-y: auto;
-    }
-
-    .modal-content {
-      background: #ffffff;
-      border-top: 5px solid #dc2626;
-      padding: 30px;
-      border-radius: 12px;
-      width: 100%;
-      max-width: 600px;
-      max-height: 90vh;
-      overflow-y: auto;
-      box-shadow: 0 15px 30px rgba(0,0,0,0.3);
-      position: relative;
-    }
-
-    .btn-close-modal {
-      position: absolute;
-      top: 15px;
-      right: 20px;
-      background: transparent;
-      border: none;
-      color: #94a3b8;
-      font-size: 24px;
-      cursor: pointer;
-    }
-
-    .btn-close-modal:hover {
-      color: #0f172a;
-    }
-
-    .question-box {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      padding: 15px;
-      border-radius: 8px;
-      margin-bottom: 15px;
-    }
-
-    .question-box h4 {
-      color: #dc2626;
-      margin-bottom: 10px;
-      font-size: 16px;
-    }
-
-    .options-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-top: 8px;
-    }
-
-    .option-input-group {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: #ffffff;
-      padding: 6px 10px;
-      border-radius: 6px;
-      border: 1px solid #cbd5e1;
-    }
-
-    .option-input-group input[type="text"] {
-      background: transparent;
-      border: none;
-      color: #0f172a;
-      width: 100%;
-      outline: none;
-      font-size: 14px;
-    }
-
-    /* OKNO GRANIA W QUIZ */
-    .quiz-game-box {
-      background: #ffffff;
-      padding: 20px;
-      border-radius: 10px;
-      text-align: center;
-    }
-
-    .quiz-opt-btn {
-      width: 100%;
-      padding: 12px;
-      margin: 6px 0;
-      background: #f1f5f9;
-      border: 2px solid #e2e8f0;
-      border-radius: 6px;
-      font-weight: 600;
-      cursor: pointer;
-      text-align: left;
-      transition: all 0.2s;
-    }
-
-    .quiz-opt-btn:hover {
-      background: #fee2e2;
-      border-color: #fca5a5;
-    }
-
-    .profile-info-row {
-      display: flex;
-      justify-content: space-between;
-      padding: 10px 0;
-      border-bottom: 1px solid #e2e8f0;
-      font-size: 15px;
-    }
-
-    /* TABELA RANKINGU */
-    .ranking-table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 10px;
-    }
-
-    .ranking-table th, .ranking-table td {
-      padding: 12px;
-      text-align: left;
-      border-bottom: 1px solid #e2e8f0;
-      font-size: 14px;
-    }
-
-    .ranking-table th {
-      color: #dc2626;
-      font-weight: bold;
-    }
-
-    .ranking-row {
-      cursor: pointer;
-      transition: background 0.2s;
-    }
-
-    .ranking-row:hover {
-      background: #f1f5f9;
-    }
-
-    .quiz-img-container {
-      margin-bottom: 15px;
-      display: flex;
-      justify-content: center;
-    }
-
-    .quiz-img-container img {
-      max-height: 150px;
-      max-width: 100%;
-      border-radius: 8px;
-      object-fit: contain;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-      padding: 8px;
-      background: #fff;
-    }
-
-    /* STYL PODPUNKTÓW W INFO-KONKURS */
-    .info-list {
-      list-style: none;
-      padding: 0;
-      margin: 20px 0;
-      text-align: left;
-    }
-
-    .info-list li {
-      background: #f8fafc;
-      border-left: 4px solid #dc2626;
-      padding: 12px 15px;
-      margin-bottom: 12px;
-      border-radius: 0 8px 8px 0;
-      font-size: 15px;
-      color: #334155;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.04);
-    }
-
-    .info-list li strong {
-      color: #991b1b;
-    }
-  </style>
-</head>
-<body>
-
-  <!-- OKNO LOGOWANIA / REJESTRACJI -->
-  <div id="auth-overlay" class="auth-overlay" style="display: none;">
-    <div class="auth-container">
-      <h2 id="auth-title">Zaloguj się</h2>
-      <div class="auth-tabs">
-        <button class="auth-tab active" id="tab-login" onclick="switchTab('login')">Logowanie</button>
-        <button class="auth-tab" id="tab-register" onclick="switchTab('register')">Załóż konto</button>
-      </div>
-
-      <div id="auth-error" class="auth-error"></div>
-
-      <!-- FORMULARZ LOGOWANIA -->
-      <form id="login-form" class="auth-form-section active" onsubmit="handleLogin(event)">
-        <div class="form-group">
-          <label>Nazwa użytkownika</label>
-          <input type="text" id="login-username" placeholder="Wpisz nick" required>
-        </div>
-        <div class="form-group">
-          <label>4-cyfrowy kod (PIN)</label>
-          <input type="password" id="login-code" maxlength="4" placeholder="np. 1234" required pattern="\d{4}">
-        </div>
-        <button type="submit" class="btn">Zaloguj się</button>
-      </form>
-
-      <!-- FORMULARZ REJESTRACJI -->
-      <form id="register-form" class="auth-form-section" onsubmit="handleRegister(event)">
-        <div class="form-group">
-          <label>Nazwa użytkownika</label>
-          <input type="text" id="reg-username" placeholder="Wpisz unikalny nick" required>
-        </div>
-        <div class="form-group">
-          <label>4-cyfrowy kod (PIN)</label>
-          <input type="password" id="reg-code" maxlength="4" placeholder="np. 1234" required pattern="\d{4}">
-        </div>
-        <button type="submit" class="btn">Stwórz konto</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- CONTAINER KONTENTU -->
-  <div id="app-content" style="display: none; flex-direction: column; min-height: 100vh; background: #f8fafc;">
-    <nav>
-      <div class="nav-left">
-        <div class="logo">RówneBaller</div>
-        <button class="btn-nav-action" id="open-ranking-btn">🏆 Tabela TOP 100</button>
-        <button class="btn-nav-action" id="open-info-btn">ℹ️ Info-Konkurs</button>
-      </div>
-      <div class="nav-right">
-        <button class="btn-create-modal" id="open-modal-btn">+ Stwórz quiz</button>
-        <div class="user-profile-badge" id="open-profile-btn">
-          <img id="nav-avatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop" alt="Avatar">
-          <span class="user-info-text">Cześć, <strong id="user-display-name">Gracz</strong>!</span>
-        </div>
-      </div>
-    </nav>
-
-    <!-- POWITANIE -->
-    <div id="welcome-screen">
-      <h1 class="welcome-text">
-        Witaj na stronie rowneballer rozwiązuj swoje quizy i walcz o nagrody więcej o tym masz w zakładce info-konkurs
-      </h1>
-      <button class="btn-next" id="go-to-dashboard-btn">Przejdź dalej ➔</button>
-    </div>
-
-    <!-- GŁÓWNE GUI QUIZÓW -->
-    <div id="dashboard-screen">
-      <div class="section-card">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-          <h2 class="section-title" style="margin-bottom: 0; border: none;">Nasze Quizy</h2>
-          <button class="btn" style="width: auto; padding: 8px 16px; background: #64748b;" id="back-to-home-btn">← Powrót</button>
-        </div>
-        <div class="quiz-list" id="quiz-container"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL INFO-KONKURS -->
-  <div id="info-modal-overlay">
-    <div class="modal-content" style="max-width: 500px; text-align: center;">
-      <button class="btn-close-modal" id="close-info-btn">&times;</button>
-      <h2 style="color: #dc2626; margin-bottom: 10px;">⚽ Wielki Konkurs RówneBaller!</h2>
-      <p style="color: #64748b; font-size: 14px;">Rozwiązuj quizy, zbieraj punkty i zgarnij oficjalną nagrodę!</p>
-      
-      <ul class="info-list">
-        <li>🎁 <strong>Nagroda Główna:</strong> Oficjalna piłka m-ki <strong>TRIONDA</strong>!</li>
-        <li>📅 <strong>Finał & Wyniki:</strong> Zwycięzcę ogłosimy już <strong>5 grudnia</strong>!</li>
-        <li>🏆 <strong>Zasady wygranej:</strong> Nagroda trafia do osoby, która zdobędzie <strong>największą liczbę punktów</strong> w rankingu.</li>
-        <li>⏱️ <strong>Strategia:</strong> Rozwiązuj quizy regularnie – co 5 minut odnawia się cooldown i możesz zagrać ponownie!</li>
-        <li>👥 <strong>Profil:</strong> Sprawdzaj swoje miejsce w tabeli w zakładce <strong>TOP 100</strong> oraz w swoim profilu.</li>
-      </ul>
-
-      <button class="btn" id="close-info-btn-2" style="background: #dc2626;">Powrót do gry ⚽</button>
-    </div>
-  </div>
-
-  <!-- MODAL PROFILU UŻYTKOWNIKA -->
-  <div id="profile-modal-overlay">
-    <div class="modal-content" style="max-width: 450px; text-align: center;">
-      <button class="btn-close-modal" id="close-profile-btn">&times;</button>
-      <h2 style="color: #dc2626; margin-bottom: 15px;">Twój Profil</h2>
-      
-      <img id="profile-avatar-preview" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop" alt="Avatar" style="width: 90px; height: 90px; border-radius: 50%; object-fit: cover; margin-bottom: 15px; border: 3px solid #dc2626;">
-      
-      <div style="text-align: left; margin-bottom: 20px;">
-        <div class="profile-info-row"><span>Nazwa użytkownika:</span> <strong id="profile-nick">Gracz</strong></div>
-        <div class="profile-info-row"><span>Zdobyte Punkty:</span> <strong id="profile-points" style="color: #dc2626;">0 pkt</strong></div>
-        <div class="profile-info-row"><span>Miejsce w tabeli:</span> <strong id="profile-rank">#1</strong></div>
-        <div class="profile-info-row"><span>Ukończone quizy:</span> <strong id="profile-completed">0</strong></div>
-      </div>
-
-      <div class="form-group" style="text-align: left;">
-        <label>Wybierz zdjęcie profilowe z dysku:</label>
-        <input type="file" id="avatar-file-input" accept="image/*">
-      </div>
-      <button class="btn" id="logout-btn" style="background: #64748b; margin-top: 10px;" onclick="logout()">Wyloguj się</button>
-    </div>
-  </div>
-
-  <!-- MODAL TABELI TOP 100 -->
-  <div id="ranking-modal-overlay">
-    <div class="modal-content" style="max-width: 550px;">
-      <button class="btn-close-modal" id="close-ranking-btn">&times;</button>
-      <h2 style="color: #dc2626; margin-bottom: 15px; text-align: center;">🏆 Tabela TOP 100</h2>
-      <p style="font-size: 13px; color: #64748b; text-align: center; margin-bottom: 15px;">Kliknij w gracza, aby podejrzeć jego profil.</p>
-      
-      <div style="max-height: 400px; overflow-y: auto;">
-        <table class="ranking-table">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Nick</th>
-              <th>Punkty</th>
-            </tr>
-          </thead>
-          <tbody id="ranking-tbody"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL PODGLĄDU PROFILU INNEGO GRACZA -->
-  <div id="view-profile-modal-overlay">
-    <div class="modal-content" style="max-width: 450px; text-align: center;">
-      <button class="btn-close-modal" id="close-view-profile-btn">&times;</button>
-      <h2 style="color: #dc2626; margin-bottom: 15px;">Profil Gracza</h2>
-      
-      <img id="view-avatar" src="" alt="Avatar" style="width: 90px; height: 90px; border-radius: 50%; object-fit: cover; margin-bottom: 15px; border: 3px solid #dc2626;">
-      
-      <div style="text-align: left; margin-bottom: 20px;">
-        <div class="profile-info-row"><span>Nazwa użytkownika:</span> <strong id="view-nick">Gracz</strong></div>
-        <div class="profile-info-row"><span>Zdobyte Punkty:</span> <strong id="view-points" style="color: #dc2626;">0 pkt</strong></div>
-        <div class="profile-info-row"><span>Miejsce w tabeli:</span> <strong id="view-rank">#1</strong></div>
-        <div class="profile-info-row"><span>Ukończone quizy:</span> <strong id="view-completed">0</strong></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL TWORZENIA QUIZU -->
-  <div id="modal-overlay">
-    <div class="modal-content">
-      <button class="btn-close-modal" id="close-modal-btn">&times;</button>
-      <h2 style="color: #dc2626; margin-bottom: 10px;">Stwórz Quiz</h2>
-      <p style="color: #64748b; font-size: 13px; margin-bottom: 20px;">Wpisz dokładną nazwę z listy (np. **Złota Piłka**) i uzupełnij min. **5 pytań**.</p>
-      
-      <form id="create-quiz-form">
-        <div class="form-group" style="margin-bottom: 20px;">
-          <label style="font-weight: bold; color: #dc2626;">Nazwa Quizu z listy</label>
-          <input type="text" id="quiz-title" placeholder="np. Złota Piłka" required>
-        </div>
-
-        <div id="questions-container"></div>
-
-        <div style="display: flex; gap: 10px; margin-top: 20px;">
-          <button type="button" class="btn" id="add-question-btn" style="background: #64748b; flex: 1;">+ Dodaj pytanie</button>
-          <button type="submit" class="btn" style="background: #dc2626; flex: 1;">Zapisz Quiz</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- MODAL GRANIE W QUIZ -->
-  <div id="quiz-modal-overlay">
-    <div class="modal-content" style="max-width: 550px;">
-      <button class="btn-close-modal" id="close-quiz-modal-btn">&times;</button>
-      <div id="quiz-game-body" class="quiz-game-box"></div>
-    </div>
-  </div>
-
-  <script>
-    const authOverlay = document.getElementById('auth-overlay');
-    const appContent = document.getElementById('app-content');
-    const welcomeScreen = document.getElementById('welcome-screen');
-    const dashboardScreen = document.getElementById('dashboard-screen');
-    
-    const userDisplayName = document.getElementById('user-display-name');
-    const navAvatar = document.getElementById('nav-avatar');
-    
-    const openProfileBtn = document.getElementById('open-profile-btn');
-    const profileModalOverlay = document.getElementById('profile-modal-overlay');
-    const closeProfileBtn = document.getElementById('close-profile-btn');
-    const profileNick = document.getElementById('profile-nick');
-    const profilePoints = document.getElementById('profile-points');
-    const profileRank = document.getElementById('profile-rank');
-    const profileCompleted = document.getElementById('profile-completed');
-    const profileAvatarPreview = document.getElementById('profile-avatar-preview');
-    const avatarFileInput = document.getElementById('avatar-file-input');
-
-    const openRankingBtn = document.getElementById('open-ranking-btn');
-    const rankingModalOverlay = document.getElementById('ranking-modal-overlay');
-    const closeRankingBtn = document.getElementById('close-ranking-btn');
-    const rankingTbody = document.getElementById('ranking-tbody');
-
-    const openInfoBtn = document.getElementById('open-info-btn');
-    const infoModalOverlay = document.getElementById('info-modal-overlay');
-    const closeInfoBtn = document.getElementById('close-info-btn');
-    const closeInfoBtn2 = document.getElementById('close-info-btn-2');
-
-    const viewProfileModalOverlay = document.getElementById('view-profile-modal-overlay');
-    const closeViewProfileBtn = document.getElementById('close-view-profile-btn');
-    const viewAvatar = document.getElementById('view-avatar');
-    const viewNick = document.getElementById('view-nick');
-    const viewPoints = document.getElementById('view-points');
-    const viewRank = document.getElementById('view-rank');
-    const viewCompleted = document.getElementById('view-completed');
-
-    const goToDashboardBtn = document.getElementById('go-to-dashboard-btn');
-    const backToHomeBtn = document.getElementById('back-to-home-btn');
-    
-    const openModalBtn = document.getElementById('open-modal-btn');
-    const closeModalBtn = document.getElementById('close-modal-btn');
-    const modalOverlay = document.getElementById('modal-overlay');
-    
-    const quizModalOverlay = document.getElementById('quiz-modal-overlay');
-    const closeQuizModalBtn = document.getElementById('close-quiz-modal-btn');
-    const quizGameBody = document.getElementById('quiz-game-body');
-    
-    const createQuizForm = document.getElementById('create-quiz-form');
-    const questionsContainer = document.getElementById('questions-container');
-    const addQuestionBtn = document.getElementById('add-question-btn');
-    const quizContainer = document.getElementById('quiz-container');
-    const authError = document.getElementById('auth-error');
-
-    let userStats = {
-      nick: '',
-      code: '',
-      avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop',
-      points: 0,
-      completedQuizzes: 0,
-      cooldowns: {}
-    };
-
-    window.addEventListener('DOMContentLoaded', () => {
-      const activeUserNick = localStorage.getItem('rowneballer_active_user');
-      if (activeUserNick) {
-        loadUser(activeUserNick);
-      } else {
-        authOverlay.style.display = 'flex';
-      }
-      setInterval(updateCooldownsUI, 1000);
-    });
-
-    function switchTab(tab) {
-      authError.textContent = '';
-      document.getElementById('tab-login').classList.remove('active');
-      document.getElementById('tab-register').classList.remove('active');
-      document.getElementById('login-form').classList.remove('active');
-      document.getElementById('register-form').classList.remove('active');
-
-      if (tab === 'login') {
-        document.getElementById('tab-login').classList.add('active');
-        document.getElementById('login-form').classList.add('active');
-        document.getElementById('auth-title').textContent = 'Zaloguj się';
-      } else {
-        document.getElementById('tab-register').classList.add('active');
-        document.getElementById('register-form').classList.add('active');
-        document.getElementById('auth-title').textContent = 'Załóż konto';
-      }
-    }
-
-    function handleRegister(e) {
-      e.preventDefault();
-      const nick = document.getElementById('reg-username').value.trim();
-      const code = document.getElementById('reg-code').value.trim();
-
-      if (code.length !== 4 || isNaN(code)) {
-        authError.textContent = 'Kod musi składać się z dokładnie 4 cyfr!';
-        return;
-      }
-
-      let users = JSON.parse(localStorage.getItem('rowneballer_users') || '{}');
-      if (users[nick]) {
-        authError.textContent = 'Taki użytkownik już istnieje! Zmień nick lub zaloguj się.';
-        return;
-      }
-
-      const newUser = {
-        nick: nick,
-        code: code,
-        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop',
-        points: 0,
-        completedQuizzes: 0,
-        cooldowns: {}
-      };
-
-      users[nick] = newUser;
-      localStorage.setItem('rowneballer_users', JSON.stringify(users));
-      localStorage.setItem('rowneballer_active_user', nick);
-      
-      loadUser(nick);
-      authOverlay.style.display = 'none';
-    }
-
-    function handleLogin(e) {
-      e.preventDefault();
-      const nick = document.getElementById('login-username').value.trim();
-      const code = document.getElementById('login-code').value.trim();
-
-      let users = JSON.parse(localStorage.getItem('rowneballer_users') || '{}');
-      if (!users[nick]) {
-        authError.textContent = 'Nie znaleziono takiego użytkownika!';
-        return;
-      }
-
-      if (users[nick].code !== code) {
-        authError.textContent = 'Błędny 4-cyfrowy kod (PIN)!';
-        return;
-      }
-
-      localStorage.setItem('rowneballer_active_user', nick);
-      loadUser(nick);
-      authOverlay.style.display = 'none';
-    }
-
-    function loadUser(nick) {
-      let users = JSON.parse(localStorage.getItem('rowneballer_users') || '{}');
-      if (users[nick]) {
-        userStats = users[nick];
-        if (!userStats.cooldowns) userStats.cooldowns = {};
-        userDisplayName.textContent = userStats.nick;
-        navAvatar.src = userStats.avatar;
-        appContent.style.display = 'flex';
-        renderQuizzes();
-      }
-    }
-
-    function saveUserData() {
-      let users = JSON.parse(localStorage.getItem('rowneballer_users') || '{}');
-      if (userStats.nick) {
-        users[userStats.nick] = userStats;
-        localStorage.setItem('rowneballer_users', JSON.stringify(users));
-      }
-    }
-
-    function logout() {
-      localStorage.removeItem('rowneballer_active_user');
-      location.reload();
-    }
-
-    openRankingBtn.addEventListener('click', () => {
-      let usersObj = JSON.parse(localStorage.getItem('rowneballer_users') || '{}');
-      let usersArr = Object.values(usersObj);
-      usersArr.sort((a, b) => b.points - a.points);
-
-      rankingTbody.innerHTML = '';
-      if (usersArr.length === 0) {
-        rankingTbody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:#64748b;">Brak graczy w tabeli</td></tr>`;
-      } else {
-        usersArr.forEach((u, index) => {
-          const row = document.createElement('tr');
-          row.className = 'ranking-row';
-          row.innerHTML = `
-            <td>#${index + 1}</td>
-            <td><strong>${u.nick}</strong></td>
-            <td><strong style="color: #dc2626;">${u.points} pkt</strong></td>
-          `;
-          row.addEventListener('click', () => {
-            showUserProfile(u, index + 1);
-          });
-          rankingTbody.appendChild(row);
-        });
-      }
-      rankingModalOverlay.style.display = 'flex';
-    });
-
-    closeRankingBtn.addEventListener('click', () => rankingModalOverlay.style.display = 'none');
-    
-    // OBSŁUGA OKNA INFO-KONKURS
-    openInfoBtn.addEventListener('click', () => infoModalOverlay.style.display = 'flex');
-    closeInfoBtn.addEventListener('click', () => infoModalOverlay.style.display = 'none');
-    closeInfoBtn2.addEventListener('click', () => infoModalOverlay.style.display = 'none');
-
-    closeViewProfileBtn.addEventListener('click', () => viewProfileModalOverlay.style.display = 'none');
-
-    function showUserProfile(userObj, rankNum) {
-      viewAvatar.src = userObj.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop';
-      viewNick.textContent = userObj.nick;
-      viewPoints.textContent = (userObj.points || 0) + ' pkt';
-      viewRank.textContent = '#' + rankNum;
-      viewCompleted.textContent = userObj.completedQuizzes || 0;
-      viewProfileModalOverlay.style.display = 'flex';
-    }
-
-    // 8 QUIZÓW Z BEZPIECZNYMI LINKAMI GRAFICZNYMI
-    let quizy = [
-      {
-        id: 1,
-        title: "1. Historia RówneBaller",
-        questions: [
-          { question: "1. Data założenia kanału RówneBaller:", options: ["A. 06.17.2026", "B. 07.21.2025", "C. 12.09.2025", "D. 09.09.2026"], correct: 0 },
-          { question: "2. Na jakiej platformie jesteśmy?", options: ["A. TikTok", "B. Instagram", "C. YouTube", "D. Twitch"], correct: 0 },
-          { question: "3. Ilu jest członków?", options: ["A. 4", "B. 5", "C. 6", "D. 7"], correct: 3 },
-          { question: "4. Jaki tytuł ma najpopularniejszy film?", options: ["A. 5 piłek 5 strzałów", "B. Dzień 9 strzelania karnych z fllys", "C. Dzień 1 robienia kapek", "D. Wpadanie do basenu"], correct: 0 },
-          { question: "5. Kto wpadał do basenu?", options: ["A. rafi | romun", "B. pomi | romun", "C. juri | rafi", "D. dymek | pomi"], correct: 1 }
-        ],
-        active: true,
-        img: "https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=500&auto=format&fit=crop"
-      },
-      {
-        id: 2,
-        title: "2. Złota Piłka",
-        questions: [
-          { image: "https://images.unsplash.com/photo-1579952363873-27f3bade9f55?w=500&auto=format&fit=crop", question: "Kto ma najwięcej Złotych Piłek w historii?", options: ["A. Cristiano Ronaldo", "B. Lionel Messi", "C. Pelé", "D. Diego Maradona"], correct: 1 },
-          { image: "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=500&auto=format&fit=crop", question: "Przez jaki czas nagroda była łączona z nagrodą Piłkarza Roku FIFA?", options: ["A. 2000-2005", "B. 2010-2015", "C. 2016-2020", "D. Nigdy"], correct: 1 },
-          { image: "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=500&auto=format&fit=crop", question: "Który klub ma najwięcej wygranych Złotych Piłek przez swoich graczy?", options: ["A. Real Madryt", "B. AC Milan", "C. Barcelona", "D. Juventus"], correct: 0 },
-          { image: "https://images.unsplash.com/photo-1518091043644-c1d4457512c6?w=500&auto=format&fit=crop", question: "W którym roku po raz przyznano Złotą Piłkę?", options: ["A. 1956", "B. 1970", "C. 1930", "D. 1992"], correct: 0 },
-          { image: "https://images.unsplash.com/photo-1517466787929-bc90951d0974?w=500&auto=format&fit=crop", question: "Kto jako pierwszy bramkarz wygrał Złotą Piłkę?", options: ["A. Gianluigi Buffon", "B. Manuel Neuer", "C. Lew Jaszyn", "D. Iker Casillas"], correct: 2 }
-        ],
-        active: true,
-        img: "https://images.unsplash.com/photo-1579952363873-27f3bade9f55?w=500&auto=format&fit=crop"
-      },
-      {
-        id: 3,
-        title: "3. Liga Mistrzów",
-        questions: [
-          { image: "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=500&auto=format&fit=crop", question: "Który klub zdobył najwięcej tytułów Ligi Mistrzów/PKE?", options: ["A. AC Milan", "B. Bayern Monachium", "C. Real Madryt", "D. Liverpool"], correct: 2 },
-          { image: "https://images.unsplash.com/photo-1517466787929-bc90951d0974?w=500&auto=format&fit=crop", question: "Kto jest najlepszym strzelcem w historii Ligi Mistrzów?", options: ["A. Robert Lewandowski", "B. Cristiano Ronaldo", "C. Lionel Messi", "D. Karim Benzema"], correct: 1 },
-          { image: "https://images.unsplash.com/photo-1518091043644-c1d4457512c6?w=500&auto=format&fit=crop", question: "Jak pierwotnie nazywała się Liga Mistrzów?", options: ["A. Puchar Mistrzów Krajowych (PKE)", "B. Superliga", "C. Puchar UEFA", "D. Liga Europejska"], correct: 0 },
-          { image: "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=500&auto=format&fit=crop", question: "Która drużyna odwróciła wynik z 0:3 do 3:3 w słynnym finale w Stambule (2005)?", options: ["A. AC Milan", "B. Liverpool", "C. Borussia Dortmund", "D. Valencia"], correct: 1 },
-          { image: "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=500&auto=format&fit=crop", question: "W jakim kraju odbył się pierwszy finał w historii (1956)?", options: ["A. Anglia", "B. Francja", "C. Włochy", "D. Hiszpania"], correct: 1 }
-        ],
-        active: true,
-        img: "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=500&auto=format&fit=crop"
-      },
-      {
-        id: 4,
-        title: "4. World Cup",
-        questions: [
-          { image: "https://images.unsplash.com/photo-1569074187119-c87815b476da?w=500&auto=format&fit=crop", question: "Kto wygrał Mistrzostwa Świata w 2022 roku?", options: ["A. Francja", "B. Brazylia", "C. Argentyna", "D. Niemcy"], correct: 2 },
-          { image: "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=500&auto=format&fit=crop", question: "Która reprezentacja ma najwięcej tytułów Mistrza Świata?", options: ["A. Niemcy", "B. Włochy", "C. Argentyna", "D. Brazylia"], correct: 3 },
-          { image: "https://images.unsplash.com/photo-1517466787929-bc90951d0974?w=500&auto=format&fit=crop", question: "Kto jest najlepszym strzelcem w historii Mistrzostw Świata?", options: ["A. Miroslav Klose", "B. Ronaldo Nazario", "C. Gerd Müller", "D. Lionel Messi"], correct: 0 },
-          { image: "https://images.unsplash.com/photo-1518091043644-c1d4457512c6?w=500&auto=format&fit=crop", question: "W którym roku odbył się pierwszy mundial?", options: ["A. 1928", "B. 1930", "C. 1934", "D. 1950"], correct: 1 },
-          { image: "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=500&auto=format&fit=crop", question: "Gdzie odbył się mundial w 2006 roku?", options: ["A. Korea i Japonia", "B. Niemcy", "C. RPA", "D. Brazylia"], correct: 1 }
-        ],
-        active: true,
-        img: "https://images.unsplash.com/photo-1569074187119-c87815b476da?w=500&auto=format&fit=crop"
-      },
-      {
-        id: 5,
-        title: "5. Piłkarze",
-        questions: [
-          { image: "https://images.unsplash.com/photo-1517466787929-bc90951d0974?w=500&auto=format&fit=crop", question: "Kto nosi słynny pseudonim 'CR7'?", options: ["A. Neymar", "B. Cristiano Ronaldo", "C. Eden Hazard", "D. Kevin De Bruyne"], correct: 1 },
-          { image: "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=500&auto=format&fit=crop", question: "Z jakiego kraju pochodzi Erling Haaland?", options: ["A. Szwecja", "B. Dania", "C. Norwegia", "D. Islandia"], correct: 2 },
-          { image: "https://images.unsplash.com/photo-1518091043644-c1d4457512c6?w=500&auto=format&fit=crop", question: "Który piłkarz gra z numerem 10 w reprezentacji Argentyny?", options: ["A. Paulo Dybala", "B. Angel Di Maria", "C. Lautaro Martinez", "D. Lionel Messi"], correct: 3 },
-          { image: "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=500&auto=format&fit=crop", question: "W jakim klubie przez całą karierę klubową grał Francesco Totti?", options: ["A. Lazio", "B. Roma", "C. Juventus", "D. Inter"], correct: 1 },
-          { image: "https://images.unsplash.com/photo-1569074187119-c87815b476da?w=500&auto=format&fit=crop", question: "Kto zdobył słynną bramkę ręką („Ręka Boga”) na MŚ 1986?", options: ["A. Pelé", "B. Diego Maradona", "C. Zinedine Zidane", "D. Ronaldo"], correct: 1 }
-        ],
-        active: true,
-        img: "https://images.unsplash.com/photo-1517466787929-bc90951d0974?w=500&auto=format&fit=crop"
-      },
-      {
-        id: 6,
-        title: "6. Marki sportowe",
-        questions: [
-          { image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500&auto=format&fit=crop", question: "Jakie to kultowe logo (Swoosh) / marka sportowa?", options: ["A. Nike", "B. Adidas", "C. Puma", "D. Under Armour"], correct: 0 },
-          { image: "https://images.unsplash.com/photo-1518091043644-c1d4457512c6?w=500&auto=format&fit=crop", question: "Jakiej marki jest słynny motyw trzech pasków?", options: ["A. Nike", "B. Puma", "C. Adidas", "D. Reebok"], correct: 2 },
-          { image: "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=500&auto=format&fit=crop", question: "Jakiej marki jest logo przedstawiające skaczącego drapieżnego kota?", options: ["A. Nike", "B. Puma", "C. Kappa", "D. Umbro"], correct: 1 },
-          { image: "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=500&auto=format&fit=crop", question: "Jakim symbolem posługuje się marka Le Coq Sportif?", options: ["A. Kogut", "B. Lew", "C. Orzeł", "D. Wilk"], correct: 0 },
-          { image: "https://images.unsplash.com/photo-1569074187119-c87815b476da?w=500&auto=format&fit=crop", question: "Jakiej znanej marki jest logo z charakterystyczną literą 'N'?", options: ["A. Nike", "B. New Balance", "C. Mizuno", "D. Diadora"], correct: 1 }
-        ],
-        active: true,
-        img: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500&auto=format&fit=crop"
-      },
-      {
-        id: 7,
-        title: "7. Ligi",
-        questions: [
-          { image: "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=500&auto=format&fit=crop", question: "Jak nazywa się najwyższa klasa rozgrywkowa w Anglii z lwem w logo?", options: ["A. Championship", "B. Premier League", "C. La Liga", "D. Serie A"], correct: 1 },
-          { image: "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=500&auto=format&fit=crop", question: "W jakim kraju gra się w znanej lidze Serie A?", options: ["A. Hiszpania", "B. Włochy", "C. Niemcy", "D. Francja"], correct: 1 },
-          { image: "https://images.unsplash.com/photo-1518091043644-c1d4457512c6?w=500&auto=format&fit=crop", question: "Jak nazywa się niemiecka ekstraklasa z charakterystyczną sylwetką zawodnika w biegu?", options: ["A. Bundesliga", "B. Eredivisie", "C. Primeira Liga", "D. Jupiler Pro League"], correct: 0 },
-          { image: "https://images.unsplash.com/photo-1517466787929-bc90951d0974?w=500&auto=format&fit=crop", question: "Ile zespołów gra w najwyższej klasie rozgrywkowej w Polsce (Ekstraklasa)?", options: ["A. 16", "B. 18", "C. 20", "D. 14"], correct: 1 },
-          { image: "https://images.unsplash.com/photo-1569074187119-c87815b476da?w=500&auto=format&fit=crop", question: "Z jakiego kraju pochodzi liga La Liga?", options: ["A. Portugalia", "B. Hiszpania", "C. Brazylia", "D. Meksyk"], correct: 1 }
-        ],
-        active: true,
-        img: "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=500&auto=format&fit=crop"
-      },
-      {
-        id: 8,
-        title: "8. Kluby",
-        questions: [
-          { image: "https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=500&auto=format&fit=crop", question: "Z jakiego miasta pochodzi utytułowany klub Juventus (z literą J w herbie)?", options: ["A. Mediolan", "B. Rzym", "C. Turyn", "D. Neapol"], correct: 2 },
-          { image: "https://images.unsplash.com/photo-1518091043644-c1d4457512c6?w=500&auto=format&fit=crop", question: "Jakie barwy nosi FC Barcelona?", options: ["A. Biało-czerwone", "B. Niebiesko-bordowe (Blaugrana)", "C. Żółto-czarne", "D. Biało-niebieskie"], correct: 1 },
-          { image: "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=500&auto=format&fit=crop", question: "Na jakim legendarnym stadionie domowe mecze gra Manchester United?", options: ["A. Anfield", "B. Etihad", "C. Old Trafford", "D. Stamford Bridge"], correct: 2 },
-          { image: "https://images.unsplash.com/photo-1517466787929-bc90951d0974?w=500&auto=format&fit=crop", question: "Jak brzmi jeden z przydomków Borussii Dortmund?", options: ["A. Die Borussen", "B. Die Roten", "C. Los Blancos", "D. The Citizens"], correct: 0 },
-          { image: "https://images.unsplash.com/photo-1569074187119-c87815b476da?w=500&auto=format&fit=crop", question: "W jakim europejskim mieście ma swoją siedzibę klub PSG?", options: ["A. Marsylia", "B. Lyon", "C. Paryż", "D. Monako"], correct: 2 }
-        ],
-        active: true,
-        img: "https://images.unsplash.com/photo-1518091043644-c1d4457512c6?w=500&auto=format&fit=crop"
-      }
-    ];
-
-    openProfileBtn.addEventListener('click', () => {
-      profileNick.textContent = userStats.nick;
-      profilePoints.textContent = userStats.points + " pkt";
-      
-      let usersObj = JSON.parse(localStorage.getItem('rowneballer_users') || '{}');
-      let usersArr = Object.values(usersObj);
-      usersArr.sort((a, b) => b.points - a.points);
-      let myRankIndex = usersArr.findIndex(u => u.nick === userStats.nick);
-      profileRank.textContent = myRankIndex !== -1 ? `#${myRankIndex + 1}` : '#1';
-
-      profileCompleted.textContent = userStats.completedQuizzes;
-      profileAvatarPreview.src = userStats.avatar;
-      profileModalOverlay.style.display = 'flex';
-    });
-
-    closeProfileBtn.addEventListener('click', () => profileModalOverlay.style.display = 'none');
-
-    avatarFileInput.addEventListener('change', (e) => {
-      const file = e.target.files[0];
-      if (file) {
-        const reader = new FileReader();
-        reader.onload = function(event) {
-          const base64Image = event.target.result;
-          userStats.avatar = base64Image;
-          navAvatar.src = base64Image;
-          profileAvatarPreview.src = base64Image;
-          saveUserData();
-          alert('Zdjęcie profilowe zostało zmienione!');
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MC Java Block Studio - Visual Plugin Builder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        mc: {
+                            bg: '#0b0f17',
+                            panel: '#111827',
+                            card: '#1e293b',
+                            border: '#334155',
+                        }
+                    }
+                }
+            }
         };
-        reader.readAsDataURL(file);
-      }
-    });
-
-    goToDashboardBtn.addEventListener('click', () => {
-      welcomeScreen.style.display = 'none';
-      dashboardScreen.style.display = 'flex';
-    });
-
-    backToHomeBtn.addEventListener('click', () => {
-      dashboardScreen.style.display = 'none';
-      welcomeScreen.style.display = 'flex';
-    });
-
-    openModalBtn.addEventListener('click', () => {
-      modalOverlay.style.display = 'flex';
-      initQuestionsForm();
-    });
-
-    closeModalBtn.addEventListener('click', () => modalOverlay.style.display = 'none');
-    closeQuizModalBtn.addEventListener('click', () => quizModalOverlay.style.display = 'none');
-
-    function initQuestionsForm() {
-      questionsContainer.innerHTML = '';
-      for (let i = 1; i <= 5; i++) addQuestionBlock(i);
-    }
-
-    function addQuestionBlock(num) {
-      const div = document.createElement('div');
-      div.className = 'question-box';
-      div.innerHTML = `
-        <h4>Pytanie ${num}</h4>
-        <div class="form-group" style="margin-bottom: 10px;">
-          <label>Treść pytania</label>
-          <input type="text" class="q-text" placeholder="Wpisz pytanie" required>
-        </div>
-        <label style="font-size: 13px; color: #64748b;">4 Opcje (zaznacz prawidłową):</label>
-        <div class="options-grid">
-          <div class="option-input-group"><input type="radio" name="correct-${num}" value="0" checked><input type="text" class="q-opt-0" placeholder="A" required></div>
-          <div class="option-input-group"><input type="radio" name="correct-${num}" value="1"><input type="text" class="q-opt-1" placeholder="B" required></div>
-          <div class="option-input-group"><input type="radio" name="correct-${num}" value="2"><input type="text" class="q-opt-2" placeholder="C" required></div>
-          <div class="option-input-group"><input type="radio" name="correct-${num}" value="3"><input type="text" class="q-opt-3" placeholder="D" required></div>
-        </div>
-      `;
-      questionsContainer.appendChild(div);
-    }
-
-    addQuestionBtn.addEventListener('click', () => {
-      const currentCount = questionsContainer.querySelectorAll('.question-box').length + 1;
-      addQuestionBlock(currentCount);
-    });
-
-    function renderQuizzes() {
-      quizContainer.innerHTML = '';
-      const now = Date.now();
-
-      quizy.forEach(q => {
-        const card = document.createElement('div');
-        card.className = 'quiz-card';
-        
-        let cooldownEnd = userStats.cooldowns[q.id] || 0;
-        let inCooldown = now < cooldownEnd;
-
-        if (q.active) {
-          card.innerHTML = `
-            <img src="${q.img}" alt="Quiz Image">
-            <div class="quiz-card-content">
-              <div class="quiz-card-title">${q.title}</div>
-              <p style="font-size: 13px; color: #64748b; margin-bottom: 10px;">Pytań: ${q.questions.length} (Max 10 pkt)</p>
-              <button class="btn-play" id="btn-quiz-${q.id}" ${inCooldown ? 'disabled' : ''} onclick="startQuiz(${q.id})">
-                ${inCooldown ? 'Zablokowany' : 'Zagraj'}
-              </button>
-              <div class="cooldown-text" id="cd-quiz-${q.id}"></div>
-            </div>
-          `;
-        } else {
-          card.innerHTML = `
-            <img src="${q.img}" alt="Wolne miejsce" style="opacity: 0.3;">
-            <div class="quiz-card-content" style="align-items: center; justify-content: center; text-align: center;">
-              <div class="quiz-card-title" style="color: #94a3b8;">${q.title}</div>
-              <p style="font-size: 12px; color: #cbd5e1;">Wolne miejsce</p>
-            </div>
-          `;
+    </script>
+    <style>
+        body {
+            background-color: #0b0f17;
+            color: #f8fafc;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
         }
-        quizContainer.appendChild(card);
-      });
-      updateCooldownsUI();
-    }
 
-    function updateCooldownsUI() {
-      const now = Date.now();
-      quizy.forEach(q => {
-        let cooldownEnd = userStats.cooldowns[q.id] || 0;
-        let timeLeft = cooldownEnd - now;
-        let btn = document.getElementById(`btn-quiz-${q.id}`);
-        let cdText = document.getElementById(`cd-quiz-${q.id}`);
-
-        if (btn && cdText) {
-          if (timeLeft > 0) {
-            let minutes = Math.floor(timeLeft / 60000);
-            let seconds = Math.floor((timeLeft % 60000) / 1000);
-            cdText.textContent = `Następna próba za: ${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
-            btn.disabled = true;
-            btn.textContent = 'Zablokowany';
-          } else {
-            cdText.textContent = '';
-            btn.disabled = false;
-            btn.textContent = 'Zagraj';
-          }
+        /* Kształty klocków inspirowane blokami wizualnymi */
+        .scratch-block {
+            transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+            user-select: none;
         }
-      });
-    }
 
-    let currentQuiz = null;
-    let currentQIndex = 0;
-    let correctAnswersCount = 0;
+        .scratch-block:hover {
+            box-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.55);
+        }
 
-    window.startQuiz = function(id) {
-      const now = Date.now();
-      if (userStats.cooldowns[id] && now < userStats.cooldowns[id]) {
-        alert('Ten quiz ma jeszcze cooldown!');
-        return;
-      }
+        .block-hat {
+            border-top-left-radius: 18px;
+            border-top-right-radius: 18px;
+            border-bottom-left-radius: 10px;
+            border-bottom-right-radius: 10px;
+        }
 
-      currentQuiz = quizy.find(q => q.id === id);
-      if (!currentQuiz || currentQuiz.questions.length === 0) return;
-      currentQIndex = 0;
-      correctAnswersCount = 0;
-      quizModalOverlay.style.display = 'flex';
-      showQuestion();
-    }
+        .block-stack {
+            border-radius: 10px;
+        }
 
-    function showQuestion() {
-      const q = currentQuiz.questions[currentQIndex];
-      let imageHtml = q.image ? `<div class="quiz-img-container"><img src="${q.image}" alt="Pytanie obrazkowe"></div>` : '';
+        .block-c {
+            border-radius: 12px;
+        }
 
-      quizGameBody.innerHTML = `
-        <h3 style="color:#dc2626; margin-bottom:15px;">${currentQuiz.title} (${currentQIndex + 1}/${currentQuiz.questions.length})</h3>
-        ${imageHtml}
-        <p style="font-size: 17px; font-weight: bold; margin-bottom: 20px;">${q.question}</p>
-        <div style="display: flex; flex-direction: column;">
-          ${q.options.map((opt, i) => `<button class="quiz-opt-btn" onclick="checkAnswer(${i})">${opt}</button>`).join('')}
+        .drop-zone-active {
+            outline: 2px dashed #34d399;
+            outline-offset: 2px;
+            background-color: rgba(16, 185, 129, 0.12) !important;
+        }
+
+        /* Ładniejszy pasek przewijania */
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-mc-bg text-slate-100">
+
+    <!-- Górny pasek aplikacji -->
+    <header class="bg-mc-panel border-b border-mc-border px-4 py-3 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-950/60">
+                <i class="fa-solid fa-cubes text-white text-lg"></i>
+            </div>
+            <div>
+                <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white flex items-center gap-2">
+                    <span>MC Java Block Studio</span>
+                    <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Spigot / Paper</span>
+                </h1>
+                <p class="text-xs text-slate-400">Układaj klocki i generuj gotowy kod pluginu Java</p>
+            </div>
         </div>
-      `;
-    }
 
-    window.checkAnswer = function(selected) {
-      if (selected === currentQuiz.questions[currentQIndex].correct) {
-        correctAnswersCount++;
-      }
-      currentQIndex++;
-      if (currentQIndex < currentQuiz.questions.length) {
-        showQuestion();
-      } else {
-        const earnedPoints = correctAnswersCount * 2;
-        userStats.points += earnedPoints;
-        userStats.completedQuizzes++;
-        
-        userStats.cooldowns[currentQuiz.id] = Date.now() + (5 * 60 * 1000);
-        
-        saveUserData();
-        renderQuizzes();
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="loadExampleProject(false)"
+                class="px-3 py-2 rounded-xl text-xs font-semibold bg-mc-card hover:bg-slate-700 border border-mc-border text-slate-200 transition cursor-pointer flex items-center gap-1.5">
+                <i class="fa-solid fa-wand-magic-sparkles text-amber-400"></i>
+                <span>Przykład</span>
+            </button>
+            <button type="button" onclick="clearWorkspace()"
+                class="px-3 py-2 rounded-xl text-xs font-semibold bg-mc-card hover:bg-rose-950/70 border border-mc-border hover:border-rose-500/40 text-rose-300 transition cursor-pointer flex items-center gap-1.5">
+                <i class="fa-solid fa-trash-can"></i>
+                <span>Wyczyść</span>
+            </button>
+            <button type="button" onclick="downloadJavaFile()"
+                class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-950/50 transition cursor-pointer flex items-center gap-1.5">
+                <i class="fa-solid fa-download"></i>
+                <span>Pobierz .java</span>
+            </button>
+        </div>
+    </header>
 
-        quizGameBody.innerHTML = `
-          <h2 style="color:#dc2626; margin-bottom:15px;">Koniec Quizu!</h2>
-          <p style="font-size: 18px; font-weight: bold; margin-bottom: 10px;">Poprawne odpowiedzi: ${correctAnswersCount} / ${currentQuiz.questions.length}</p>
-          <p style="font-size: 20px; font-weight: bold; color: #16a34a; margin-bottom: 20px;">Zdobyte punkty: +${earnedPoints} pkt (Razem: ${userStats.points})</p>
-          <p style="font-size: 13px; color: #64748b; margin-bottom: 15px;">Kolejne podejście do tego quizu będzie możliwe za 5 minut.</p>
-          <button class="btn" onclick="document.getElementById('quiz-modal-overlay').style.display='none'">Zamknij</button>
-        `;
-      }
-    }
+    <!-- Przełącznik zakładek widoczny na mniejszych ekranach -->
+    <div class="lg:hidden grid grid-cols-3 bg-mc-panel border-b border-mc-border p-1.5 gap-1.5 shrink-0">
+        <button id="mobile-tab-palette" type="button" onclick="switchMobileTab('palette')"
+            class="py-2 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition cursor-pointer">
+            Klocki
+        </button>
+        <button id="mobile-tab-workspace" type="button" onclick="switchMobileTab('workspace')"
+            class="py-2 rounded-lg text-xs font-semibold bg-mc-card text-slate-300 transition cursor-pointer">
+            Skrypt
+        </button>
+        <button id="mobile-tab-code" type="button" onclick="switchMobileTab('code')"
+            class="py-2 rounded-lg text-xs font-semibold bg-mc-card text-slate-300 transition cursor-pointer">
+            Kod Java
+        </button>
+    </div>
 
-    createQuizForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const titleInput = document.getElementById('quiz-title').value.trim().toLowerCase();
-      const questionBoxes = questionsContainer.querySelectorAll('.question-box');
-      
-      if (questionBoxes.length < 5) {
-        alert('Quiz musi zawierać minimum 5 pytań!');
-        return;
-      }
+    <!-- Główny układ 3 kolumn -->
+    <main class="flex-1 flex flex-col lg:flex-row min-h-0">
 
-      let questionsList = [];
-      questionBoxes.forEach((box, index) => {
-        const qText = box.querySelector('.q-text').value;
-        const opt0 = box.querySelector('.q-opt-0').value;
-        const opt1 = box.querySelector('.q-opt-1').value;
-        const opt2 = box.querySelector('.q-opt-2').value;
-        const opt3 = box.querySelector('.q-opt-3').value;
-        const correctVal = box.querySelector(`input[name="correct-${index + 1}"]:checked`).value;
+        <!-- LEWA KOLUMNA: PALETA KLOCKÓW -->
+        <aside id="panel-palette" class="w-full lg:w-80 xl:w-96 bg-mc-panel border-r border-mc-border flex flex-col shrink-0 overflow-y-auto p-4 gap-5">
+            <div class="bg-mc-card/80 border border-mc-border rounded-xl p-3 text-xs text-slate-300 flex items-start gap-2.5">
+                <i class="fa-solid fa-circle-info text-sky-400 mt-0.5 shrink-0"></i>
+                <p>Przeciągnij klocek na środek lub <strong>kliknij go</strong>. Bloki warunkowe i pętle obejmują klocki umieszczone w ich wnętrzu.</p>
+            </div>
 
-        questionsList.push({
-          question: qText,
-          options: [opt0, opt1, opt2, opt3],
-          correct: parseInt(correctVal)
+            <!-- Wyszukiwarka klocków i efektów -->
+            <div class="relative">
+                <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input id="paletteSearchInput" type="text" oninput="handlePaletteSearch(this.value)"
+                    placeholder="Szukaj klocka lub efektu (np. speed, night_vision)..."
+                    class="w-full bg-mc-card border border-mc-border rounded-xl pl-8 pr-8 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500">
+                <button id="clearPaletteSearchBtn" type="button" onclick="clearPaletteSearch()"
+                    class="hidden text-slate-400 hover:text-white text-xs absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer"
+                    title="Wyczyść wyszukiwanie">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Kategoria 1: Start / Wyzwalacze -->
+            <section>
+                <h2 class="text-[11px] font-bold uppercase tracking-wider text-amber-400 mb-2.5 flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                    <span>Start / Wyzwalacze</span>
+                </h2>
+                <div id="palette-triggers" class="flex flex-col gap-2"></div>
+            </section>
+
+            <!-- Kategoria 2: Akcje Gracza -->
+            <section>
+                <h2 class="text-[11px] font-bold uppercase tracking-wider text-sky-400 mb-2.5 flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
+                    <span>Akcje Gracza</span>
+                </h2>
+                <div id="palette-player-actions" class="flex flex-col gap-2"></div>
+            </section>
+
+            <!-- Kategoria 3: Świat i Efekty -->
+            <section>
+                <h2 class="text-[11px] font-bold uppercase tracking-wider text-emerald-400 mb-2.5 flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                    <span>Świat i Efekty</span>
+                </h2>
+                <div id="palette-world-effects" class="flex flex-col gap-2"></div>
+            </section>
+
+            <!-- Kategoria 4: Logika i Warunki -->
+            <section>
+                <h2 class="text-[11px] font-bold uppercase tracking-wider text-purple-400 mb-2.5 flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span>
+                    <span>Logika i Warunki</span>
+                </h2>
+                <div id="palette-logic" class="flex flex-col gap-2"></div>
+            </section>
+        </aside>
+
+        <!-- ŚRODKOWA KOLUMNA: OBSZAR ROBOCZY -->
+        <section id="panel-workspace" class="flex-1 bg-mc-bg flex flex-col min-w-0 overflow-y-auto p-4 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                    <h2 class="text-sm font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-layer-group text-emerald-400"></i>
+                        <span>Obszar roboczy skryptu</span>
+                    </h2>
+                    <p class="text-xs text-slate-400">Zmieniaj wartości pól bezpośrednio w klockach — kod Java aktualizuje się automatycznie.</p>
+                </div>
+                <span id="blockCountBadge" class="text-xs font-mono px-2.5 py-1 rounded-lg bg-mc-card border border-mc-border text-slate-300">
+                    0 klocków
+                </span>
+            </div>
+
+            <!-- Główna strefa upuszczania klocków -->
+            <div id="workspaceDropZone"
+                ondragover="handleZoneDragOver(event)"
+                ondragleave="handleZoneDragLeave(event)"
+                ondrop="handleZoneDrop(event, null)"
+                class="flex-1 min-h-[420px] rounded-2xl border-2 border-dashed border-mc-border/90 bg-slate-950/50 p-4 flex flex-col gap-2.5 transition">
+                <div id="workspaceBlocksContainer" class="flex flex-col gap-2.5"></div>
+            </div>
+        </section>
+
+        <!-- PRAWA KOLUMNA: PODGLĄD KODU JAVA I PLUGIN.YML -->
+        <aside id="panel-code" class="w-full lg:w-[440px] xl:w-[520px] bg-mc-panel border-t lg:border-t-0 lg:border-l border-mc-border flex flex-col shrink-0">
+            <div class="p-3.5 border-b border-mc-border flex flex-wrap items-center justify-between gap-2 bg-slate-950/40">
+                <div class="flex items-center gap-1.5">
+                    <button id="codeTabJava" type="button" onclick="switchCodeTab('java')"
+                        class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition cursor-pointer">
+                        SkryptPlugin.java
+                    </button>
+                    <button id="codeTabYml" type="button" onclick="switchCodeTab('yml')"
+                        class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-mc-card text-slate-300 hover:bg-slate-700 transition cursor-pointer">
+                        plugin.yml
+                    </button>
+                </div>
+
+                <button type="button" onclick="copyCurrentCode()"
+                    class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition cursor-pointer flex items-center gap-1.5">
+                    <i class="fa-regular fa-copy"></i>
+                    <span id="copyBtnLabel">Kopiuj</span>
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-auto p-4 bg-[#080c14]">
+                <pre id="codePreviewBlock" class="text-xs font-mono leading-relaxed text-emerald-200 whitespace-pre-wrap break-words"></pre>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Komunikat Toast (zamiast alert()) -->
+    <div id="toastNotification"
+        class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl bg-slate-900 border border-emerald-500/40 px-4 py-3 text-xs font-medium text-white shadow-2xl items-center gap-2.5">
+        <i class="fa-solid fa-circle-check text-emerald-400 text-sm"></i>
+        <span id="toastMessage">Gotowe!</span>
+    </div>
+
+    <script>
+        /**
+         * Definicje wszystkich dostępnych klocków w edytorze
+         */
+        const BLOCK_DEFINITIONS = {
+            // === 1. START / WYZWALACZE ===
+            trigger_command: {
+                category: 'triggers',
+                type: 'trigger',
+                label: 'Kiedy gracz wpisze komendę',
+                icon: 'fa-terminal',
+                colorClass: 'bg-amber-600 border-amber-300 text-white',
+                fields: [
+                    { name: 'cmdName', label: 'Komenda /', type: 'command_input', default: '', placeholder: 'np. nagroda' },
+                    {
+                        name: 'target',
+                        label: 'Dla kogo:',
+                        type: 'select',
+                        default: 'PLAYER',
+                        options: [
+                            { value: 'PLAYER', text: 'Dla gracza' },
+                            { value: 'PERMISSION', text: 'Tylko z uprawnieniem' },
+                            { value: 'ALL', text: 'Wszyscy' }
+                        ]
+                    },
+                    { name: 'permission', label: 'Uprawnienie:', type: 'text', default: 'plugin.komenda', placeholder: 'np. vip.uzyj' }
+                ]
+            },
+            trigger_action: {
+                category: 'triggers',
+                type: 'trigger',
+                label: 'Kiedy gracz zrobi akcję',
+                icon: 'fa-bolt',
+                colorClass: 'bg-amber-600 border-amber-300 text-white',
+                fields: [
+                    {
+                        name: 'actionType',
+                        label: 'Akcja:',
+                        type: 'select',
+                        default: 'CHAT',
+                        options: [
+                            { value: 'CHAT', text: 'Napisze na czacie' },
+                            { value: 'JOIN', text: 'Wejdzie na serwer' },
+                            { value: 'RIGHT_CLICK', text: 'Kliknie PPM' },
+                            { value: 'BREAK_BLOCK', text: 'Zniszczy blok' }
+                        ]
+                    },
+                    { name: 'chatWord', label: 'Słowo / wartość:', type: 'text', default: 'START', placeholder: 'np. START' }
+                ]
+            },
+
+            // === 2. AKCJE GRACZA ===
+            action_give_item: {
+                category: 'player_actions',
+                type: 'action',
+                label: 'Wykonaj komendę jako gracz',
+                icon: 'fa-terminal',
+                colorClass: 'bg-sky-600 border-sky-300 text-white',
+                fields: [
+                    { name: 'playerCmd', label: 'Komenda (bez /):', type: 'text', default: 'give {player} diamond 5', placeholder: 'np. give {player} diamond 5' }
+                ]
+            },
+            action_message: {
+                category: 'player_actions',
+                type: 'action',
+                label: 'Wyślij wiadomość graczowi',
+                icon: 'fa-message',
+                colorClass: 'bg-sky-600 border-sky-300 text-white',
+                fields: [
+                    { name: 'text', label: 'Tekst:', type: 'text', default: '&aOdebrałeś nagrodę, &b{player}&a!', placeholder: 'Wiadomość z &a, &e i {player}' }
+                ]
+            },
+            action_potion: {
+                category: 'player_actions',
+                type: 'action',
+                label: 'Nadaj efekt mikstury',
+                icon: 'fa-flask',
+                colorClass: 'bg-sky-600 border-sky-300 text-white',
+                fields: [
+                    {
+                        name: 'effect',
+                        label: 'Efekt:',
+                        type: 'searchable_select',
+                        default: 'SPEED',
+                        options: [
+                            'SPEED',
+                            'SLOWNESS',
+                            'HASTE',
+                            'MINING_FATIGUE',
+                            'STRENGTH',
+                            'INSTANT_HEALTH',
+                            'INSTANT_DAMAGE',
+                            'JUMP_BOOST',
+                            'NAUSEA',
+                            'REGENERATION',
+                            'RESISTANCE',
+                            'FIRE_RESISTANCE',
+                            'WATER_BREATHING',
+                            'INVISIBILITY',
+                            'BLINDNESS',
+                            'NIGHT_VISION',
+                            'HUNGER',
+                            'WEAKNESS',
+                            'POISON',
+                            'WITHER',
+                            'HEALTH_BOOST',
+                            'ABSORPTION',
+                            'SATURATION',
+                            'GLOWING',
+                            'LEVITATION',
+                            'LUCK',
+                            'UNLUCK',
+                            'SLOW_FALLING',
+                            'CONDUIT_POWER',
+                            'DOLPHINS_GRACE',
+                            'BAD_OMEN',
+                            'HERO_OF_THE_VILLAGE',
+                            'DARKNESS',
+                            'TRIAL_OMEN',
+                            'RAID_OMEN',
+                            'WIND_CHARGED',
+                            'WEAVING',
+                            'OOZING',
+                            'INFESTED'
+                        ]
+                    },
+                    { name: 'seconds', label: 'Sekundy:', type: 'number', default: 30, min: 1, max: 600 },
+                    { name: 'poziom', label: 'Poziom:', type: 'number', default: 1, min: 1, max: 5 }
+                ]
+            },
+
+            // === 3. ŚWIAT I EFEKTY ===
+            action_sound: {
+                category: 'world_effects',
+                type: 'action',
+                label: 'Zagraj dźwięk graczowi',
+                icon: 'fa-volume-high',
+                colorClass: 'bg-emerald-600 border-emerald-300 text-white',
+                fields: [
+                    {
+                        name: 'sound',
+                        label: 'Dźwięk:',
+                        type: 'select',
+                        default: 'ENTITY_PLAYER_LEVELUP',
+                        options: [
+                            { value: 'ENTITY_PLAYER_LEVELUP', text: 'Level Up' },
+                            { value: 'ENTITY_EXPERIENCE_ORB_PICKUP', text: 'XP Orb' },
+                            { value: 'BLOCK_NOTE_BLOCK_PLING', text: 'Pling' },
+                            { value: 'ENTITY_LIGHTNING_BOLT_THUNDER', text: 'Piorun' }
+                        ]
+                    }
+                ]
+            },
+            action_console_cmd: {
+                category: 'world_effects',
+                type: 'action',
+                label: 'Wykonaj komendę konsoli',
+                icon: 'fa-server',
+                colorClass: 'bg-emerald-600 border-emerald-300 text-white',
+                fields: [
+                    { name: 'cmd', label: 'Komenda (bez /):', type: 'text', default: 'broadcast &e{player} &faktywował skrypt!', placeholder: 'np. time set day' }
+                ]
+            },
+
+            // === 4. LOGIKA I WARUNKI ===
+            logic_if_perm: {
+                category: 'logic',
+                type: 'container',
+                label: 'Jeśli gracz ma uprawnienie',
+                icon: 'fa-shield-halved',
+                colorClass: 'bg-purple-600 border-purple-300 text-white',
+                fields: [
+                    { name: 'perm', label: 'Permisja:', type: 'text', default: 'vip.uzyj', placeholder: 'np. vip.uzyj' }
+                ]
+            },
+            logic_repeat: {
+                category: 'logic',
+                type: 'container',
+                label: 'Powtórz X razy',
+                icon: 'fa-repeat',
+                colorClass: 'bg-purple-600 border-purple-300 text-white',
+                fields: [
+                    { name: 'times', label: 'Ile razy:', type: 'number', default: 3, min: 1, max: 50 }
+                ]
+            }
+        };
+
+        /**
+         * Stan aplikacji
+         */
+        let workspaceBlocks = [];
+        let dragState = null;
+        let paletteSearchQuery = '';
+        let activeCodeTab = 'java';
+        let blockIdCounter = 1;
+
+        function generateBlockId() {
+            blockIdCounter += 1;
+            return 'blk_' + Date.now() + '_' + blockIdCounter;
+        }
+
+        function createBlockInstance(blockKey) {
+            const def = BLOCK_DEFINITIONS[blockKey];
+            if (!def) return null;
+
+            const values = {};
+            def.fields.forEach(field => {
+                values[field.name] = field.default;
+            });
+
+            const instance = {
+                id: generateBlockId(),
+                key: blockKey,
+                values
+            };
+
+            if (def.type === 'container') {
+                instance.children = [];
+            }
+
+            return instance;
+        }
+
+        /**
+         * Wyszukiwarka w lewej palecie
+         */
+        function handlePaletteSearch(query) {
+            paletteSearchQuery = (query || '').trim().toLowerCase();
+            const clearBtn = document.getElementById('clearPaletteSearchBtn');
+            if (clearBtn) {
+                clearBtn.classList.toggle('hidden', paletteSearchQuery.length === 0);
+            }
+            renderPalette();
+        }
+
+        function clearPaletteSearch() {
+            const input = document.getElementById('paletteSearchInput');
+            if (input) input.value = '';
+            handlePaletteSearch('');
+        }
+
+        function doesBlockMatchSearch(def, query) {
+            if (!query) return true;
+            if (def.label.toLowerCase().includes(query)) return true;
+            return def.fields.some(f => {
+                if (!Array.isArray(f.options)) return false;
+                return f.options.some(opt => {
+                    const val = typeof opt === 'object' ? `${opt.value} ${opt.text}` : String(opt);
+                    return val.toLowerCase().includes(query);
+                });
+            });
+        }
+
+        /**
+         * Renderowanie palety klocków
+         */
+        function renderPalette() {
+            const containers = {
+                triggers: document.getElementById('palette-triggers'),
+                player_actions: document.getElementById('palette-player-actions'),
+                world_effects: document.getElementById('palette-world-effects'),
+                logic: document.getElementById('palette-logic')
+            };
+
+            Object.values(containers).forEach(el => {
+                if (el) el.innerHTML = '';
+            });
+
+            Object.entries(BLOCK_DEFINITIONS).forEach(([key, def]) => {
+                if (!doesBlockMatchSearch(def, paletteSearchQuery)) return;
+
+                const container = containers[def.category];
+                if (!container) return;
+
+                const shapeClass = def.type === 'trigger' ? 'block-hat' : (def.type === 'container' ? 'block-c' : 'block-stack');
+                const card = document.createElement('div');
+                card.className = `scratch-block ${shapeClass} ${def.colorClass} border-l-4 px-3 py-2.5 shadow-md cursor-grab flex items-center justify-between gap-2 text-xs font-semibold hover:brightness-110`;
+                card.draggable = true;
+
+                const iconEl = document.createElement('i');
+                iconEl.className = `fa-solid ${def.icon} w-4 text-center opacity-90 shrink-0`;
+
+                const labelEl = document.createElement('span');
+                labelEl.className = 'truncate';
+                labelEl.textContent = def.label;
+
+                const leftWrap = document.createElement('div');
+                leftWrap.className = 'flex items-center gap-2.5 truncate';
+                leftWrap.appendChild(iconEl);
+                leftWrap.appendChild(labelEl);
+
+                const plusBadge = document.createElement('i');
+                plusBadge.className = 'fa-solid fa-plus text-[10px] opacity-85 bg-black/25 p-1 rounded shrink-0';
+
+                card.appendChild(leftWrap);
+                card.appendChild(plusBadge);
+
+                card.addEventListener('dragstart', (e) => {
+                    dragState = { source: 'palette', blockKey: key, fromParentId: null, fromIndex: null };
+                    if (e.dataTransfer) {
+                        e.dataTransfer.effectAllowed = 'copy';
+                        e.dataTransfer.setData('text/plain', key);
+                    }
+                });
+
+                card.addEventListener('click', () => {
+                    addBlockSmart(key);
+                });
+
+                container.appendChild(card);
+            });
+
+            Object.entries(containers).forEach(([, el]) => {
+                if (el && el.parentElement) {
+                    el.parentElement.classList.toggle('hidden', el.children.length === 0);
+                }
+            });
+        }
+
+        /**
+         * Dodaje klocek po kliknięciu (jeśli ostatni element na głównym poziomie to kontener, wpina do środka)
+         */
+        function addBlockSmart(blockKey) {
+            const newBlock = createBlockInstance(blockKey);
+            if (!newBlock) return;
+
+            const def = BLOCK_DEFINITIONS[blockKey];
+            const lastBlock = workspaceBlocks[workspaceBlocks.length - 1];
+
+            if (
+                def.type !== 'trigger' &&
+                lastBlock &&
+                BLOCK_DEFINITIONS[lastBlock.key]?.type === 'container' &&
+                Array.isArray(lastBlock.children)
+            ) {
+                lastBlock.children.push(newBlock);
+            } else {
+                workspaceBlocks.push(newBlock);
+            }
+
+            renderWorkspace();
+            updateCodeView();
+        }
+
+        /**
+         * Operacje na drzewie klocków
+         */
+        function findArrayByParentId(parentId, list = workspaceBlocks) {
+            if (!parentId) return list;
+            for (const item of list) {
+                if (item.id === parentId) {
+                    if (!Array.isArray(item.children)) item.children = [];
+                    return item.children;
+                }
+                if (Array.isArray(item.children)) {
+                    const found = findArrayByParentId(parentId, item.children);
+                    if (found) return found;
+                }
+            }
+            return null;
+        }
+
+        function removeBlockAt(parentId, index) {
+            const arr = findArrayByParentId(parentId);
+            if (!arr || index < 0 || index >= arr.length) return;
+            arr.splice(index, 1);
+            renderWorkspace();
+            updateCodeView();
+        }
+
+        function moveBlockAt(parentId, index, delta) {
+            const arr = findArrayByParentId(parentId);
+            if (!arr) return;
+            const targetIndex = index + delta;
+            if (targetIndex < 0 || targetIndex >= arr.length) return;
+            const [item] = arr.splice(index, 1);
+            arr.splice(targetIndex, 0, item);
+            renderWorkspace();
+            updateCodeView();
+        }
+
+        function updateBlockField(parentId, index, fieldName, value, rerender = false) {
+            const arr = findArrayByParentId(parentId);
+            if (!arr || !arr[index]) return;
+            arr[index].values[fieldName] = value;
+            updateCodeView();
+            if (rerender) {
+                renderWorkspace();
+            }
+        }
+
+        /**
+         * Obsługa Drag & Drop w obszarze roboczym
+         */
+        function handleZoneDragOver(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (e.currentTarget) {
+                e.currentTarget.classList.add('drop-zone-active');
+            }
+        }
+
+        function handleZoneDragLeave(e) {
+            if (e.currentTarget && !e.currentTarget.contains(e.relatedTarget)) {
+                e.currentTarget.classList.remove('drop-zone-active');
+            }
+        }
+
+        function handleZoneDrop(e, targetParentId) {
+            e.preventDefault();
+            e.stopPropagation();
+
+            document.querySelectorAll('.drop-zone-active').forEach(el => el.classList.remove('drop-zone-active'));
+
+            if (!dragState) {
+                const droppedKey = e.dataTransfer ? e.dataTransfer.getData('text/plain') : '';
+                if (droppedKey && BLOCK_DEFINITIONS[droppedKey]) {
+                    const targetArr = findArrayByParentId(targetParentId);
+                    if (targetArr) {
+                        targetArr.push(createBlockInstance(droppedKey));
+                        renderWorkspace();
+                        updateCodeView();
+                    }
+                }
+                return;
+            }
+
+            if (dragState.source === 'palette') {
+                const newBlk = createBlockInstance(dragState.blockKey);
+                const targetArr = findArrayByParentId(targetParentId);
+                if (newBlk && targetArr) {
+                    targetArr.push(newBlk);
+                }
+            } else if (dragState.source === 'workspace') {
+                const sourceArr = findArrayByParentId(dragState.fromParentId);
+                const targetArr = findArrayByParentId(targetParentId);
+                if (sourceArr && targetArr && dragState.fromIndex !== null) {
+                    const movedItem = sourceArr[dragState.fromIndex];
+                    // Zapobieganie wrzuceniu kontenera do samego siebie
+                    if (movedItem && movedItem.id !== targetParentId) {
+                        const [extracted] = sourceArr.splice(dragState.fromIndex, 1);
+                        targetArr.push(extracted);
+                    }
+                }
+            }
+
+            dragState = null;
+            renderWorkspace();
+            updateCodeView();
+        }
+
+        function countTotalBlocks(list) {
+            let total = 0;
+            for (const blk of list) {
+                total += 1;
+                if (Array.isArray(blk.children)) {
+                    total += countTotalBlocks(blk.children);
+                }
+            }
+            return total;
+        }
+
+        /**
+         * Budowanie pojedynczego klocka DOM
+         */
+        function buildSingleBlockElement(blk, parentId, index, totalSiblings) {
+            const def = BLOCK_DEFINITIONS[blk.key];
+            if (!def) return document.createElement('div');
+
+            const shapeClass = def.type === 'trigger' ? 'block-hat' : (def.type === 'container' ? 'block-c' : 'block-stack');
+            const wrapper = document.createElement('div');
+            wrapper.className = `scratch-block ${shapeClass} ${def.colorClass} border-l-4 p-3 shadow-md flex flex-col gap-2.5`;
+            wrapper.draggable = true;
+
+            wrapper.addEventListener('dragstart', (e) => {
+                e.stopPropagation();
+                dragState = {
+                    source: 'workspace',
+                    blockKey: blk.key,
+                    fromParentId: parentId,
+                    fromIndex: index
+                };
+                if (e.dataTransfer) {
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', blk.key);
+                }
+            });
+
+            // Górny pasek klocka: ikona, nazwa i przyciski sterowania
+            const headerRow = document.createElement('div');
+            headerRow.className = 'flex items-center justify-between gap-2';
+
+            const titleWrap = document.createElement('div');
+            titleWrap.className = 'flex items-center gap-2 min-w-0';
+
+            const gripIcon = document.createElement('i');
+            gripIcon.className = 'fa-solid fa-grip-vertical opacity-60 text-xs cursor-grab shrink-0';
+
+            const mainIcon = document.createElement('i');
+            mainIcon.className = `fa-solid ${def.icon} text-xs shrink-0`;
+
+            const titleText = document.createElement('span');
+            titleText.className = 'text-xs font-bold truncate';
+            titleText.textContent = def.label;
+
+            titleWrap.appendChild(gripIcon);
+            titleWrap.appendChild(mainIcon);
+            titleWrap.appendChild(titleText);
+
+            const controlsWrap = document.createElement('div');
+            controlsWrap.className = 'flex items-center gap-1 shrink-0';
+
+            const upBtn = document.createElement('button');
+            upBtn.type = 'button';
+            upBtn.title = 'Przesuń w górę';
+            upBtn.disabled = index === 0;
+            upBtn.className = 'w-6 h-6 rounded-md bg-black/25 hover:bg-black/40 disabled:opacity-30 text-[11px] flex items-center justify-center transition cursor-pointer';
+            upBtn.innerHTML = '<i class="fa-solid fa-chevron-up"></i>';
+            upBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                moveBlockAt(parentId, index, -1);
+            });
+
+            const downBtn = document.createElement('button');
+            downBtn.type = 'button';
+            downBtn.title = 'Przesuń w dół';
+            downBtn.disabled = index >= totalSiblings - 1;
+            downBtn.className = 'w-6 h-6 rounded-md bg-black/25 hover:bg-black/40 disabled:opacity-30 text-[11px] flex items-center justify-center transition cursor-pointer';
+            downBtn.innerHTML = '<i class="fa-solid fa-chevron-down"></i>';
+            downBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                moveBlockAt(parentId, index, 1);
+            });
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.title = 'Usuń klocek';
+            delBtn.className = 'w-6 h-6 rounded-md bg-black/30 hover:bg-rose-600 text-[11px] flex items-center justify-center transition cursor-pointer';
+            delBtn.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+            delBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                removeBlockAt(parentId, index);
+            });
+
+            controlsWrap.appendChild(upBtn);
+            controlsWrap.appendChild(downBtn);
+            controlsWrap.appendChild(delBtn);
+
+            headerRow.appendChild(titleWrap);
+            headerRow.appendChild(controlsWrap);
+            wrapper.appendChild(headerRow);
+
+            // Pola edycji parametrów klocka
+            if (Array.isArray(def.fields) && def.fields.length > 0) {
+                const fieldsWrap = document.createElement('div');
+                fieldsWrap.className = 'flex flex-wrap items-center gap-2';
+
+                def.fields.forEach(field => {
+                    const currentVal = blk.values[field.name] !== undefined ? blk.values[field.name] : field.default;
+
+                    if (field.type === 'command_input') {
+                        const cmdBox = document.createElement('div');
+                        cmdBox.className = 'flex items-center bg-black/30 rounded-lg px-2.5 py-1 gap-1.5 text-xs';
+
+                        const lbl = document.createElement('span');
+                        lbl.className = 'font-mono font-bold text-amber-200';
+                        lbl.textContent = '/';
+
+                        const inp = document.createElement('input');
+                        inp.type = 'text';
+                        inp.value = currentVal || '';
+                        inp.placeholder = field.placeholder || '';
+                        inp.className = 'bg-transparent font-mono text-xs text-white placeholder:text-white/45 focus:outline-none w-32 sm:w-36';
+                        inp.addEventListener('input', (e) => {
+                            const cleaned = (e.target.value || '').replace(/^\/+/, '');
+                            if (e.target.value !== cleaned) {
+                                e.target.value = cleaned;
+                            }
+                            updateBlockField(parentId, index, field.name, cleaned, false);
+                        });
+
+                        cmdBox.appendChild(lbl);
+                        cmdBox.appendChild(inp);
+                        fieldsWrap.appendChild(cmdBox);
+                    } else if (field.type === 'text') {
+                        const textBox = document.createElement('div');
+                        textBox.className = 'flex items-center bg-black/25 rounded-lg px-2.5 py-1 gap-1.5 text-xs flex-1 min-w-[160px]';
+
+                        const lbl = document.createElement('span');
+                        lbl.className = 'opacity-85 shrink-0';
+                        lbl.textContent = field.label;
+
+                        const inp = document.createElement('input');
+                        inp.type = 'text';
+                        inp.value = currentVal || '';
+                        inp.placeholder = field.placeholder || '';
+                        inp.className = 'bg-transparent text-xs text-white placeholder:text-white/45 focus:outline-none w-full font-mono';
+                        inp.addEventListener('input', (e) => {
+                            updateBlockField(parentId, index, field.name, e.target.value, false);
+                        });
+
+                        textBox.appendChild(lbl);
+                        textBox.appendChild(inp);
+                        fieldsWrap.appendChild(textBox);
+                    } else if (field.type === 'number') {
+                        const numBox = document.createElement('div');
+                        numBox.className = 'flex items-center bg-black/25 rounded-lg px-2.5 py-1 gap-1.5 text-xs';
+
+                        const lbl = document.createElement('span');
+                        lbl.className = 'opacity-85';
+                        lbl.textContent = field.label;
+
+                        const inp = document.createElement('input');
+                        inp.type = 'number';
+                        inp.value = currentVal;
+                        if (field.min !== undefined) inp.min = field.min;
+                        if (field.max !== undefined) inp.max = field.max;
+                        inp.className = 'bg-black/25 rounded px-1.5 py-0.5 text-xs font-mono text-white w-16 focus:outline-none';
+                        inp.addEventListener('input', (e) => {
+                            const parsed = parseInt(e.target.value, 10);
+                            updateBlockField(parentId, index, field.name, Number.isNaN(parsed) ? (field.default || 1) : parsed, false);
+                        });
+
+                        numBox.appendChild(lbl);
+                        numBox.appendChild(inp);
+                        fieldsWrap.appendChild(numBox);
+                    } else if (field.type === 'select') {
+                        const selBox = document.createElement('div');
+                        selBox.className = 'flex items-center bg-black/25 rounded-lg px-2 py-1 gap-1.5 text-xs';
+
+                        const lbl = document.createElement('span');
+                        lbl.className = 'opacity-85';
+                        lbl.textContent = field.label;
+
+                        const sel = document.createElement('select');
+                        sel.className = 'bg-slate-900/90 border border-white/15 rounded px-2 py-0.5 text-xs text-white focus:outline-none cursor-pointer';
+                        field.options.forEach(opt => {
+                            const val = typeof opt === 'object' ? opt.value : opt;
+                            const txt = typeof opt === 'object' ? opt.text : opt;
+                            const optionEl = document.createElement('option');
+                            optionEl.value = val;
+                            optionEl.textContent = txt;
+                            if (val === currentVal) optionEl.selected = true;
+                            sel.appendChild(optionEl);
+                        });
+
+                        sel.addEventListener('change', (e) => {
+                            updateBlockField(parentId, index, field.name, e.target.value, true);
+                        });
+
+                        selBox.appendChild(lbl);
+                        selBox.appendChild(sel);
+
+                        if (blk.key === 'action_sound' && field.name === 'sound') {
+                            const playBtn = document.createElement('button');
+                            playBtn.type = 'button';
+                            playBtn.title = 'Odsłuchaj dźwięk';
+                            playBtn.className = 'ml-1 px-2 py-0.5 rounded-md bg-emerald-500/30 hover:bg-emerald-400/50 border border-white/20 text-white text-[11px] font-semibold flex items-center gap-1 transition cursor-pointer';
+                            playBtn.innerHTML = '<i class="fa-solid fa-play text-[10px]"></i><span>Odsłuchaj</span>';
+                            playBtn.addEventListener('click', (e) => {
+                                e.stopPropagation();
+                                previewMinecraftSound(sel.value);
+                            });
+                            selBox.appendChild(playBtn);
+                        }
+
+                        fieldsWrap.appendChild(selBox);
+                    } else if (field.type === 'searchable_select') {
+                        const dropdownId = `effect_dd_${blk.id}_${field.name}`;
+                        const ddWrapper = document.createElement('div');
+                        ddWrapper.className = 'relative';
+                        ddWrapper.addEventListener('click', (e) => e.stopPropagation());
+
+                        const triggerBtn = document.createElement('button');
+                        triggerBtn.type = 'button';
+                        triggerBtn.className = 'flex items-center gap-1.5 text-xs bg-black/25 hover:bg-black/35 px-2.5 py-1 rounded-lg transition cursor-pointer';
+                        triggerBtn.innerHTML = `
+                            <span class="opacity-85">${field.label}</span>
+                            <span class="font-mono font-semibold text-white"></span>
+                            <i class="fa-solid fa-chevron-down text-[10px] opacity-75 ml-0.5"></i>
+                        `;
+                        triggerBtn.querySelectorAll('span')[1].textContent = currentVal || '';
+                        triggerBtn.addEventListener('click', () => toggleSearchableDropdown(dropdownId));
+
+                        const menuPanel = document.createElement('div');
+                        menuPanel.id = dropdownId;
+                        menuPanel.className = 'hidden absolute left-0 mt-1 w-64 bg-slate-900 border border-sky-400/40 rounded-xl shadow-2xl z-30 overflow-hidden';
+
+                        const searchRow = document.createElement('div');
+                        searchRow.className = 'p-1.5 border-b border-slate-800 bg-slate-950/60 flex items-center gap-1.5';
+
+                        const searchIcon = document.createElement('i');
+                        searchIcon.className = 'fa-solid fa-magnifying-glass text-[11px] text-slate-400 pl-1';
+
+                        const filterInput = document.createElement('input');
+                        filterInput.type = 'text';
+                        filterInput.placeholder = 'Wpisz aby filtrować efekt...';
+                        filterInput.className = 'w-full bg-transparent text-xs font-mono text-white placeholder:text-slate-500 focus:outline-none py-0.5';
+                        filterInput.addEventListener('input', (e) => filterSearchableDropdown(dropdownId, e.target.value));
+
+                        searchRow.appendChild(searchIcon);
+                        searchRow.appendChild(filterInput);
+
+                        const listBox = document.createElement('div');
+                        listBox.className = 'max-h-52 overflow-y-auto divide-y divide-slate-800/60';
+
+                        field.options.forEach(opt => {
+                            const optVal = typeof opt === 'object' ? opt.value : opt;
+                            const optText = typeof opt === 'object' ? opt.text : opt;
+                            const isSelected = optVal === currentVal;
+
+                            const itemBtn = document.createElement('button');
+                            itemBtn.type = 'button';
+                            itemBtn.setAttribute('data-option', String(optVal).toLowerCase());
+                            itemBtn.className = `w-full text-left px-2.5 py-1.5 text-xs font-mono flex items-center justify-between hover:bg-sky-600/40 transition cursor-pointer ${isSelected ? 'bg-sky-600/30 text-sky-200 font-bold' : 'text-slate-200'}`;
+
+                            const txtSpan = document.createElement('span');
+                            txtSpan.textContent = optText;
+                            itemBtn.appendChild(txtSpan);
+
+                            if (isSelected) {
+                                const chk = document.createElement('i');
+                                chk.className = 'fa-solid fa-check text-[10px] text-sky-300';
+                                itemBtn.appendChild(chk);
+                            }
+
+                            itemBtn.addEventListener('click', () => {
+                                selectSearchableOption(parentId, index, field.name, optVal, dropdownId);
+                            });
+
+                            listBox.appendChild(itemBtn);
+                        });
+
+                        menuPanel.appendChild(searchRow);
+                        menuPanel.appendChild(listBox);
+                        ddWrapper.appendChild(triggerBtn);
+                        ddWrapper.appendChild(menuPanel);
+                        fieldsWrap.appendChild(ddWrapper);
+                    }
+                });
+
+                wrapper.appendChild(fieldsWrap);
+            }
+
+            // Wnętrze kontenera dla klocków logicznych (np. Jeśli permisja, Powtórz X razy)
+            if (def.type === 'container') {
+                const innerZone = document.createElement('div');
+                innerZone.className = 'ml-2 pl-3 border-l-2 border-white/30 bg-black/20 rounded-xl p-2.5 flex flex-col gap-2 min-h-[64px]';
+                innerZone.addEventListener('dragover', (e) => handleZoneDragOver(e));
+                innerZone.addEventListener('dragleave', (e) => handleZoneDragLeave(e));
+                innerZone.addEventListener('drop', (e) => handleZoneDrop(e, blk.id));
+
+                const children = Array.isArray(blk.children) ? blk.children : [];
+                if (children.length === 0) {
+                    const emptyHint = document.createElement('div');
+                    emptyHint.className = 'text-[11px] text-white/60 italic py-2 px-1';
+                    emptyHint.textContent = 'Przeciągnij tu klocki lub kliknij klocek w palecie...';
+                    innerZone.appendChild(emptyHint);
+                } else {
+                    children.forEach((childBlk, childIdx) => {
+                        innerZone.appendChild(buildSingleBlockElement(childBlk, blk.id, childIdx, children.length));
+                    });
+                }
+
+                wrapper.appendChild(innerZone);
+            }
+
+            return wrapper;
+        }
+
+        /**
+         * Renderuje cały obszar roboczy
+         */
+        function renderWorkspace() {
+            const container = document.getElementById('workspaceBlocksContainer');
+            const badge = document.getElementById('blockCountBadge');
+            if (!container) return;
+
+            container.innerHTML = '';
+
+            if (workspaceBlocks.length === 0) {
+                const placeholder = document.createElement('div');
+                placeholder.className = 'flex-1 flex flex-col items-center justify-center text-center py-14 px-4 text-slate-400';
+                placeholder.innerHTML = `
+                    <div class="w-14 h-14 rounded-2xl bg-mc-card border border-mc-border flex items-center justify-center mb-3 text-slate-400">
+                        <i class="fa-solid fa-puzzle-piece text-2xl"></i>
+                    </div>
+                    <p class="text-sm font-semibold text-slate-200 mb-1">Brak klocków na planszy</p>
+                    <p class="text-xs max-w-xs">Kliknij dowolny klocek po lewej stronie lub kliknij „Przykład”, aby zobaczyć gotowy skrypt.</p>
+                `;
+                container.appendChild(placeholder);
+            } else {
+                workspaceBlocks.forEach((blk, idx) => {
+                    container.appendChild(buildSingleBlockElement(blk, null, idx, workspaceBlocks.length));
+                });
+            }
+
+            if (badge) {
+                const count = countTotalBlocks(workspaceBlocks);
+                badge.textContent = `${count} ${count === 1 ? 'klocek' : (count >= 2 && count <= 4 ? 'klocki' : 'klocków')}`;
+            }
+        }
+
+        /**
+         * Pomocnicze funkcje generatora kodu Java i plugin.yml
+         */
+        function escapeJavaString(str) {
+            return String(str || '')
+                .replace(/\\/g, '\\\\')
+                .replace(/"/g, '\\"');
+        }
+
+        function formatColorString(rawText) {
+            const safe = escapeJavaString(rawText);
+            return `ChatColor.translateAlternateColorCodes('&', "${safe}")`;
+        }
+
+        function sanitizeCommandName(rawName) {
+            const cleaned = String(rawName || '')
+                .replace(/^\/+/, '')
+                .trim()
+                .toLowerCase()
+                .replace(/[^a-z0-9_-]/g, '');
+            return cleaned;
+        }
+
+        function generateActionLines(blocks, indentLevel) {
+            const lines = [];
+            const pad = '    '.repeat(indentLevel);
+
+            if (!Array.isArray(blocks) || blocks.length === 0) {
+                lines.push(`${pad}// Brak klocków w tym bloku`);
+                return lines;
+            }
+
+            blocks.forEach(blk => {
+                const v = blk.values || {};
+
+                switch (blk.key) {
+                    case 'action_give_item': {
+                        const cmd = (v.playerCmd || '').replace(/^\/+/, '');
+                        const withPlayer = escapeJavaString(cmd).replace(/\{player\}/g, '" + player.getName() + "');
+                        lines.push(`${pad}if (player != null) {`);
+                        lines.push(`${pad}    player.performCommand(ChatColor.translateAlternateColorCodes('&', "${withPlayer}"));`);
+                        lines.push(`${pad}}`);
+                        break;
+                    }
+                    case 'action_message': {
+                        const msg = escapeJavaString(v.text || '').replace(/\{player\}/g, '" + player.getName() + "');
+                        lines.push(`${pad}if (player != null) {`);
+                        lines.push(`${pad}    player.sendMessage(ChatColor.translateAlternateColorCodes('&', "${msg}"));`);
+                        lines.push(`${pad}}`);
+                        break;
+                    }
+                    case 'action_potion': {
+                        const eff = v.effect || 'SPEED';
+                        const secs = Math.max(1, parseInt(v.seconds, 10) || 30);
+                        const lvl = Math.max(1, parseInt(v.poziom, 10) || 1);
+                        lines.push(`${pad}if (player != null) {`);
+                        lines.push(`${pad}    PotionEffectType type = PotionEffectType.getByName("${eff}");`);
+                        lines.push(`${pad}    if (type != null) {`);
+                        lines.push(`${pad}        player.addPotionEffect(new PotionEffect(type, ${secs} * 20, ${lvl - 1}));`);
+                        lines.push(`${pad}    }`);
+                        lines.push(`${pad}}`);
+                        break;
+                    }
+                    case 'action_sound': {
+                        const snd = v.sound || 'ENTITY_PLAYER_LEVELUP';
+                        lines.push(`${pad}if (player != null) {`);
+                        lines.push(`${pad}    player.playSound(player.getLocation(), Sound.${snd}, 1.0f, 1.0f);`);
+                        lines.push(`${pad}}`);
+                        break;
+                    }
+                    case 'action_console_cmd': {
+                        const cmd = escapeJavaString((v.cmd || '').replace(/^\/+/, '')).replace(/\{player\}/g, '" + player.getName() + "');
+                        lines.push(`${pad}Bukkit.dispatchCommand(Bukkit.getConsoleSender(), ChatColor.translateAlternateColorCodes('&', "${cmd}"));`);
+                        break;
+                    }
+                    case 'logic_if_perm': {
+                        const perm = escapeJavaString(v.perm || 'vip.uzyj');
+                        lines.push(`${pad}if (player != null && player.hasPermission("${perm}")) {`);
+                        lines.push(...generateActionLines(blk.children || [], indentLevel + 1));
+                        lines.push(`${pad}}`);
+                        break;
+                    }
+                    case 'logic_repeat': {
+                        const times = Math.max(1, Math.min(50, parseInt(v.times, 10) || 3));
+                        lines.push(`${pad}for (int i = 0; i < ${times}; i++) {`);
+                        lines.push(...generateActionLines(blk.children || [], indentLevel + 1));
+                        lines.push(`${pad}}`);
+                        break;
+                    }
+                    default: {
+                        lines.push(`${pad}// Klocek: ${blk.key}`);
+                        break;
+                    }
+                }
+            });
+
+            return lines;
+        }
+
+        function buildJavaSource() {
+            const triggers = workspaceBlocks.filter(b => BLOCK_DEFINITIONS[b.key]?.type === 'trigger');
+            const topActions = workspaceBlocks.filter(b => BLOCK_DEFINITIONS[b.key]?.type !== 'trigger');
+
+            const commandBlocks = triggers.filter(b => b.key === 'trigger_command');
+            const actionTriggers = triggers.filter(b => b.key === 'trigger_action');
+
+            const javaLines = [
+                'package pl.twojserwer.skrypt;',
+                '',
+                'import org.bukkit.Bukkit;',
+                'import org.bukkit.ChatColor;',
+                'import org.bukkit.Sound;',
+                'import org.bukkit.command.Command;',
+                'import org.bukkit.command.CommandSender;',
+                'import org.bukkit.entity.Player;',
+                'import org.bukkit.event.EventHandler;',
+                'import org.bukkit.event.Listener;',
+                'import org.bukkit.event.block.BlockBreakEvent;',
+                'import org.bukkit.event.player.AsyncPlayerChatEvent;',
+                'import org.bukkit.event.player.PlayerInteractEvent;',
+                'import org.bukkit.event.player.PlayerJoinEvent;',
+                'import org.bukkit.plugin.java.JavaPlugin;',
+                'import org.bukkit.potion.PotionEffect;',
+                'import org.bukkit.potion.PotionEffectType;',
+                '',
+                'public class SkryptPlugin extends JavaPlugin implements Listener {',
+                '',
+                '    @Override',
+                '    public void onEnable() {',
+                '        getServer().getPluginManager().registerEvents(this, this);'
+            ];
+
+            commandBlocks.forEach(cmdBlk => {
+                const cleanCmd = sanitizeCommandName(cmdBlk.values?.cmdName);
+                if (cleanCmd) {
+                    javaLines.push(`        if (getCommand("${cleanCmd}") != null) {`);
+                    javaLines.push(`            getCommand("${cleanCmd}").setExecutor(this);`);
+                    javaLines.push('        }');
+                } else {
+                    javaLines.push('        // Wpisz nazwę komendy w klocku "Kiedy gracz wpisze komendę"');
+                }
+            });
+
+            javaLines.push('    }');
+            javaLines.push('');
+            javaLines.push('    @Override');
+            javaLines.push('    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {');
+
+            if (commandBlocks.length === 0) {
+                javaLines.push('        return false;');
+            } else {
+                commandBlocks.forEach((cmdBlk, idx) => {
+                    const cleanCmd = sanitizeCommandName(cmdBlk.values?.cmdName);
+                    const target = cmdBlk.values?.target || 'PLAYER';
+                    const perm = escapeJavaString(cmdBlk.values?.permission || 'plugin.komenda');
+
+                    if (!cleanCmd) {
+                        javaLines.push('        // Komenda nie ma jeszcze wpisanej nazwy');
+                        return;
+                    }
+
+                    const prefix = idx === 0 ? 'if' : 'else if';
+                    javaLines.push(`        ${prefix} (command.getName().equalsIgnoreCase("${cleanCmd}")) {`);
+
+                    if (target === 'PLAYER') {
+                        javaLines.push('            if (!(sender instanceof Player)) {');
+                        javaLines.push('                sender.sendMessage(ChatColor.RED + "Ta komenda jest tylko dla graczy!");');
+                        javaLines.push('                return true;');
+                        javaLines.push('            }');
+                        javaLines.push('            Player player = (Player) sender;');
+                        javaLines.push(...generateActionLines(topActions, 3));
+                    } else if (target === 'PERMISSION') {
+                        javaLines.push(`            if (!sender.hasPermission("${perm}")) {`);
+                        javaLines.push('                sender.sendMessage(ChatColor.RED + "Brak uprawnień!");');
+                        javaLines.push('                return true;');
+                        javaLines.push('            }');
+                        javaLines.push(`            Player player = (sender instanceof Player) ? (Player) sender : null;`);
+                        javaLines.push(...generateActionLines(topActions, 3));
+                    } else {
+                        javaLines.push('            Player player = (sender instanceof Player) ? (Player) sender : null;');
+                        javaLines.push(...generateActionLines(topActions, 3));
+                    }
+
+                    javaLines.push('            return true;');
+                    javaLines.push('        }');
+                });
+                javaLines.push('        return false;');
+            }
+
+            javaLines.push('    }');
+
+            // Obsługa zdarzeń gracza
+            actionTriggers.forEach(tr => {
+                const actType = tr.values?.actionType || 'CHAT';
+                const word = escapeJavaString(tr.values?.chatWord || 'START');
+
+                if (actType === 'CHAT') {
+                    javaLines.push('');
+                    javaLines.push('    @EventHandler');
+                    javaLines.push('    public void onChat(AsyncPlayerChatEvent event) {');
+                    javaLines.push(`        if (event.getMessage().equalsIgnoreCase("${word}")) {`);
+                    javaLines.push('            Player player = event.getPlayer();');
+                    javaLines.push('            Bukkit.getScheduler().runTask(this, () -> {');
+                    javaLines.push(...generateActionLines(topActions, 4));
+                    javaLines.push('            });');
+                    javaLines.push('        }');
+                    javaLines.push('    }');
+                } else if (actType === 'JOIN') {
+                    javaLines.push('');
+                    javaLines.push('    @EventHandler');
+                    javaLines.push('    public void onJoin(PlayerJoinEvent event) {');
+                    javaLines.push('        Player player = event.getPlayer();');
+                    javaLines.push(...generateActionLines(topActions, 2));
+                    javaLines.push('    }');
+                } else if (actType === 'RIGHT_CLICK') {
+                    javaLines.push('');
+                    javaLines.push('    @EventHandler');
+                    javaLines.push('    public void onInteract(PlayerInteractEvent event) {');
+                    javaLines.push('        Player player = event.getPlayer();');
+                    javaLines.push(...generateActionLines(topActions, 2));
+                    javaLines.push('    }');
+                } else if (actType === 'BREAK_BLOCK') {
+                    javaLines.push('');
+                    javaLines.push('    @EventHandler');
+                    javaLines.push('    public void onBreak(BlockBreakEvent event) {');
+                    javaLines.push('        Player player = event.getPlayer();');
+                    javaLines.push(...generateActionLines(topActions, 2));
+                    javaLines.push('    }');
+                }
+            });
+
+            javaLines.push('}');
+            return javaLines.join('\n');
+        }
+
+        function buildPluginYml() {
+            const commandBlocks = workspaceBlocks.filter(b => b.key === 'trigger_command');
+            const validCmds = commandBlocks
+                .map(b => sanitizeCommandName(b.values?.cmdName))
+                .filter(Boolean);
+
+            const lines = [
+                'name: SkryptPlugin',
+                'version: 1.0',
+                'main: pl.twojserwer.skrypt.SkryptPlugin',
+                'api-version: "1.20"'
+            ];
+
+            if (validCmds.length > 0) {
+                lines.push('commands:');
+                validCmds.forEach(cmd => {
+                    lines.push(`  ${cmd}:`);
+                    lines.push(`    description: Komenda /${cmd}`);
+                });
+            } else {
+                lines.push('# Wpisz nazwę komendy w klocku "Kiedy gracz wpisze komendę", aby wygenerować wpis commands:');
+            }
+
+            return lines.join('\n');
+        }
+
+        /**
+         * Odświeża widok podglądu kodu (Java lub plugin.yml)
+         */
+        function updateCodeView() {
+            const previewEl = document.getElementById('codePreviewBlock');
+            const tabJavaBtn = document.getElementById('codeTabJava');
+            const tabYmlBtn = document.getElementById('codeTabYml');
+
+            if (previewEl) {
+                previewEl.textContent = activeCodeTab === 'yml' ? buildPluginYml() : buildJavaSource();
+            }
+
+            if (tabJavaBtn && tabYmlBtn) {
+                if (activeCodeTab === 'java') {
+                    tabJavaBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition cursor-pointer';
+                    tabYmlBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-mc-card text-slate-300 hover:bg-slate-700 transition cursor-pointer';
+                } else {
+                    tabYmlBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition cursor-pointer';
+                    tabJavaBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-mc-card text-slate-300 hover:bg-slate-700 transition cursor-pointer';
+                }
+            }
+        }
+
+        /**
+         * Przełącza zakładkę podglądu kodu po prawej stronie
+         */
+        function switchCodeTab(tabName) {
+            activeCodeTab = tabName === 'yml' ? 'yml' : 'java';
+            updateCodeView();
+        }
+
+        /**
+         * Kopiuje aktualnie wyświetlany kod do schowka
+         */
+        function copyCurrentCode() {
+            const content = activeCodeTab === 'yml' ? buildPluginYml() : buildJavaSource();
+            const labelEl = document.getElementById('copyBtnLabel');
+
+            try {
+                const tempTextarea = document.createElement('textarea');
+                tempTextarea.value = content;
+                tempTextarea.setAttribute('readonly', '');
+                tempTextarea.style.position = 'fixed';
+                tempTextarea.style.opacity = '0';
+                document.body.appendChild(tempTextarea);
+                tempTextarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempTextarea);
+
+                if (labelEl) {
+                    const prevText = labelEl.textContent;
+                    labelEl.textContent = 'Skopiowano!';
+                    setTimeout(() => {
+                        labelEl.textContent = prevText || 'Kopiuj';
+                    }, 1600);
+                }
+
+                showToast(activeCodeTab === 'yml' ? 'Skopiowano plugin.yml!' : 'Skopiowano kod SkryptPlugin.java!');
+            } catch (err) {
+                showToast('Nie udało się skopiować kodu.');
+            }
+        }
+
+        /**
+         * Pobiera wygenerowany plik SkryptPlugin.java
+         */
+        function downloadJavaFile() {
+            try {
+                const code = buildJavaSource();
+                const blob = new Blob([code], { type: 'text/x-java-source;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = 'SkryptPlugin.java';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                showToast('Pobrano plik SkryptPlugin.java');
+            } catch (err) {
+                showToast('Błąd podczas pobierania pliku .java');
+            }
+        }
+
+        /**
+         * Czyści obszar roboczy
+         */
+        function clearWorkspace() {
+            workspaceBlocks = [];
+            renderWorkspace();
+            updateCodeView();
+            showToast('Wyczyszczono obszar roboczy.');
+        }
+
+        /**
+         * Ładuje przykładowy projekt
+         */
+        function loadExampleProject(silent = false) {
+            const cmdTrigger = createBlockInstance('trigger_command');
+            if (cmdTrigger) {
+                cmdTrigger.values.cmdName = 'start';
+                cmdTrigger.values.target = 'PLAYER';
+            }
+
+            const msgAction = createBlockInstance('action_message');
+            if (msgAction) {
+                msgAction.values.text = '&aWitaj na serwerze, &e{player}&a! Miłej gry!';
+            }
+
+            const potionAction = createBlockInstance('action_potion');
+            if (potionAction) {
+                potionAction.values.effect = 'SPEED';
+                potionAction.values.seconds = 30;
+                potionAction.values.poziom = 2;
+            }
+
+            const soundAction = createBlockInstance('action_sound');
+            if (soundAction) {
+                soundAction.values.sound = 'ENTITY_PLAYER_LEVELUP';
+            }
+
+            workspaceBlocks = [cmdTrigger, msgAction, potionAction, soundAction].filter(Boolean);
+            renderWorkspace();
+            updateCodeView();
+
+            if (!silent) {
+                showToast('Załadowano przykładowy skrypt /start.');
+            }
+        }
+
+        let audioCtx = null;
+
+        function getAudioContext() {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextClass) return null;
+            if (!audioCtx) {
+                audioCtx = new AudioContextClass();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+            return audioCtx;
+        }
+
+        function previewMinecraftSound(soundName) {
+            try {
+                const ctx = getAudioContext();
+                if (!ctx) {
+                    showToast('Twoja przeglądarka nie obsługuje odsłuchu audio.');
+                    return;
+                }
+
+                const now = ctx.currentTime;
+
+                if (soundName === 'ENTITY_PLAYER_LEVELUP') {
+                    const notes = [523.25, 659.25, 783.99, 1046.5];
+                    notes.forEach((freq, idx) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+                        gain.gain.setValueAtTime(0.001, now + idx * 0.08);
+                        gain.gain.exponentialRampToValueAtTime(0.18, now + idx * 0.08 + 0.02);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 0.22);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start(now + idx * 0.08);
+                        osc.stop(now + idx * 0.08 + 0.24);
+                    });
+                } else if (soundName === 'ENTITY_EXPERIENCE_ORB_PICKUP') {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(880, now);
+                    osc.frequency.exponentialRampToValueAtTime(1320, now + 0.11);
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.exponentialRampToValueAtTime(0.18, now + 0.015);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                } else if (soundName === 'BLOCK_NOTE_BLOCK_PLING') {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(784, now);
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.exponentialRampToValueAtTime(0.2, now + 0.01);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } else if (soundName === 'ENTITY_LIGHTNING_BOLT_THUNDER') {
+                    const bufferSize = Math.floor(ctx.sampleRate * 0.65);
+                    const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+                    const data = noiseBuffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.25));
+                    }
+
+                    const noise = ctx.createBufferSource();
+                    noise.buffer = noiseBuffer;
+
+                    const filter = ctx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(420, now);
+                    filter.frequency.exponentialRampToValueAtTime(95, now + 0.6);
+
+                    const gain = ctx.createGain();
+                    gain.gain.setValueAtTime(0.35, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+
+                    noise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(ctx.destination);
+                    noise.start(now);
+                    noise.stop(now + 0.65);
+                }
+
+                showToast(`Odsłuch: ${soundName}`);
+            } catch (err) {
+                showToast('Nie udało się odtworzyć dźwięku.');
+            }
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toastEl = document.getElementById('toastNotification');
+            const msgEl = document.getElementById('toastMessage');
+            if (!toastEl || !msgEl) return;
+
+            msgEl.textContent = msg;
+            toastEl.classList.remove('hidden');
+            toastEl.classList.add('flex');
+
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toastEl.classList.add('hidden');
+                toastEl.classList.remove('flex');
+            }, 2600);
+        }
+
+        function switchMobileTab(tab) {
+            const panels = {
+                palette: document.getElementById('panel-palette'),
+                workspace: document.getElementById('panel-workspace'),
+                code: document.getElementById('panel-code')
+            };
+            const buttons = {
+                palette: document.getElementById('mobile-tab-palette'),
+                workspace: document.getElementById('mobile-tab-workspace'),
+                code: document.getElementById('mobile-tab-code')
+            };
+
+            Object.entries(panels).forEach(([key, el]) => {
+                if (!el) return;
+                if (window.innerWidth < 1024) {
+                    el.classList.toggle('hidden', key !== tab);
+                } else {
+                    el.classList.remove('hidden');
+                }
+            });
+
+            Object.entries(buttons).forEach(([key, btn]) => {
+                if (!btn) return;
+                if (key === tab) {
+                    btn.className = 'py-2 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition cursor-pointer';
+                } else {
+                    btn.className = 'py-2 rounded-lg text-xs font-semibold bg-mc-card text-slate-300 transition cursor-pointer';
+                }
+            });
+        }
+
+        function toggleSearchableDropdown(dropdownId) {
+            const el = document.getElementById(dropdownId);
+            if (!el) return;
+            const willOpen = el.classList.contains('hidden');
+            document.querySelectorAll('[id^="effect_dd_"]').forEach(dd => dd.classList.add('hidden'));
+            if (willOpen) {
+                el.classList.remove('hidden');
+                const searchInput = el.querySelector('input[type="text"]');
+                if (searchInput) {
+                    searchInput.value = '';
+                    filterSearchableDropdown(dropdownId, '');
+                    setTimeout(() => searchInput.focus(), 10);
+                }
+            }
+        }
+
+        function filterSearchableDropdown(dropdownId, query) {
+            const el = document.getElementById(dropdownId);
+            if (!el) return;
+            const q = (query || '').trim().toLowerCase();
+            el.querySelectorAll('button[data-option]').forEach(btn => {
+                const optText = btn.getAttribute('data-option') || '';
+                btn.classList.toggle('hidden', q.length > 0 && !optText.includes(q));
+            });
+        }
+
+        function selectSearchableOption(parentId, index, fieldName, value, dropdownId) {
+            updateBlockField(parentId, index, fieldName, value, true);
+            const dd = document.getElementById(dropdownId);
+            if (dd) dd.classList.add('hidden');
+        }
+
+        document.addEventListener('click', () => {
+            document.querySelectorAll('[id^="effect_dd_"]').forEach(dd => dd.classList.add('hidden'));
         });
-      });
 
-      const targetSlot = quizy.find(q => q.title.toLowerCase().includes(titleInput));
-      
-      if (targetSlot) {
-        targetSlot.questions = questionsList;
-        targetSlot.active = true;
-      } else {
-        alert('Nie znaleziono takiego quizu. Wpisz dokładnie np. "Złota Piłka" lub "Liga Mistrzów".');
-        return;
-      }
+        window.addEventListener('resize', () => {
+            if (window.innerWidth >= 1024) {
+                ['panel-palette', 'panel-workspace', 'panel-code'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.classList.remove('hidden');
+                });
+            }
+        });
 
-      renderQuizzes();
-      createQuizForm.reset();
-      modalOverlay.style.display = 'none';
-      alert('Quiz został stworzony!');
-    });
-  </script>
+        function initApp() {
+            renderPalette();
+            loadExampleProject(true);
+            if (window.innerWidth < 1024) {
+                switchMobileTab('workspace');
+            }
+        }
+
+        initApp();
+    </script>
 </body>
 </html>
