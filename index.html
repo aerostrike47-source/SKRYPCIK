@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MC Java Block Studio - Visual Plugin Builder</title>
+    <title>szybki skrypt</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -174,7 +174,7 @@
             </div>
             <div>
                 <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white flex items-center gap-2">
-                    <span>MC Java Block Studio</span>
+                    <span>szybki skrypt</span>
                     <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Spigot / Paper</span>
                 </h1>
                 <p class="text-xs text-slate-400">Układaj klocki i generuj gotowy kod pluginu Java</p>
@@ -228,7 +228,7 @@
                         <i class="fa-solid fa-user-shield"></i>
                     </div>
                     <div>
-                        <h2 class="text-sm font-extrabold text-white">Konto Twórcy — MC Java Block Studio</h2>
+                        <h2 class="text-sm font-extrabold text-white">Konto Twórcy — szybki skrypt</h2>
                         <p class="text-[11px] text-slate-400">Załóż nowe konto lub zaloguj się na istniejące</p>
                     </div>
                 </div>
@@ -727,6 +727,29 @@
         let autoSaveTimer = null;
         let lastRecordedHistoryHash = '';
 
+        function getLocalHistoryStorageKey() {
+            const accKey = currentAccount?.accountId || 'guest';
+            return `mcstudio_history_${accKey}`;
+        }
+
+        function readLocalHistoryEntries() {
+            try {
+                const raw = localStorage.getItem(getLocalHistoryStorageKey());
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function writeLocalHistoryEntries(entries) {
+            try {
+                localStorage.setItem(getLocalHistoryStorageKey(), JSON.stringify(entries.slice(0, 50)));
+            } catch (e) {
+                console.warn('Nie udało się zapisać lokalnej historii:', e);
+            }
+        }
+
         function summarizeBlocksForHistory(blocks) {
             if (!Array.isArray(blocks) || blocks.length === 0) return 'Pusta plansza (0 klocków)';
             const cmds = [];
@@ -749,7 +772,6 @@
         }
 
         window.recordScriptHistorySnapshot = async function(reason = 'Edycja') {
-            if (!currentAccount || !db || !firebaseUser) return;
             const blocks = window.getWorkspaceBlocksState();
             if (!Array.isArray(blocks) || blocks.length === 0) return;
 
@@ -757,43 +779,62 @@
             if (reason === 'Edycja' && serialized === lastRecordedHistoryHash) return;
             lastRecordedHistoryHash = serialized;
 
-            const histId = `${currentAccount.accountId}_${Date.now()}`;
-            try {
-                const histDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'studio_history', histId);
-                await setDoc(histDocRef, {
-                    ownerAccountId: currentAccount.accountId,
-                    ownerUsername: currentAccount.username,
-                    ownerToken: currentAccount.ownerToken,
-                    summary: summarizeBlocksForHistory(blocks),
-                    reason,
-                    blocksJson: serialized,
-                    createdAt: Date.now()
-                });
-                if (reason !== 'Edycja') {
-                    window.showToast('Dodano migawkę do historii skryptów!');
-                    const modal = document.getElementById('historyModal');
-                    if (modal && !modal.classList.contains('hidden')) {
-                        await refreshScriptHistoryList();
-                    }
+            const histId = `${currentAccount?.accountId || 'guest'}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+            const summaryText = summarizeBlocksForHistory(blocks);
+            const nowTs = Date.now();
+
+            const localEntries = readLocalHistoryEntries();
+            localEntries.unshift({
+                id: histId,
+                ownerAccountId: currentAccount?.accountId || 'guest',
+                summary: summaryText,
+                reason,
+                blocksJson: serialized,
+                createdAt: nowTs
+            });
+            writeLocalHistoryEntries(localEntries);
+
+            if (currentAccount && db && firebaseUser) {
+                try {
+                    const histDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'studio_history', histId);
+                    await setDoc(histDocRef, {
+                        ownerAccountId: currentAccount.accountId,
+                        ownerUsername: currentAccount.username,
+                        ownerToken: currentAccount.ownerToken,
+                        summary: summaryText,
+                        reason,
+                        blocksJson: serialized,
+                        createdAt: nowTs
+                    });
+                } catch (e) {
+                    console.warn('Nie udało się zapisać wpisu historii w chmurze:', e);
                 }
-            } catch (e) {
-                console.warn('Nie udało się zapisać wpisu historii:', e);
+            }
+
+            if (reason !== 'Edycja') {
+                window.showToast('Dodano migawkę do historii skryptów!');
+                const modal = document.getElementById('historyModal');
+                if (modal && !modal.classList.contains('hidden')) {
+                    await refreshScriptHistoryList();
+                }
             }
         };
 
         window.scheduleAccountAutosave = function() {
-            if (!currentAccount || !db || !firebaseUser) return;
             if (autoSaveTimer) clearTimeout(autoSaveTimer);
             autoSaveTimer = setTimeout(async () => {
                 try {
-                    const autoDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'studio_autosave', currentAccount.accountId);
-                    await setDoc(autoDocRef, {
-                        ownerAccountId: currentAccount.accountId,
-                        ownerUsername: currentAccount.username,
-                        ownerToken: currentAccount.ownerToken,
-                        blocksJson: JSON.stringify(window.getWorkspaceBlocksState()),
-                        updatedAt: Date.now()
-                    });
+                    const currentBlocks = window.getWorkspaceBlocksState();
+                    if (currentAccount && db && firebaseUser) {
+                        const autoDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'studio_autosave', currentAccount.accountId);
+                        await setDoc(autoDocRef, {
+                            ownerAccountId: currentAccount.accountId,
+                            ownerUsername: currentAccount.username,
+                            ownerToken: currentAccount.ownerToken,
+                            blocksJson: JSON.stringify(currentBlocks),
+                            updatedAt: Date.now()
+                        });
+                    }
                     await window.recordScriptHistorySnapshot('Edycja');
                 } catch (e) {
                     console.warn('Autozapis nie powiódł się:', e);
@@ -1378,6 +1419,9 @@
                 openAuthModal('login');
                 return;
             }
+            if (window.getWorkspaceBlocksState().length > 0) {
+                await window.recordScriptHistorySnapshot('Podgląd historii');
+            }
             const modal = document.getElementById('historyModal');
             const sub = document.getElementById('historyOwnerSubtitle');
             if (sub) sub.textContent = `Historia konta: ${currentAccount.displayName} (${currentAccount.rank || 'CZLONEK'})`;
@@ -1398,98 +1442,110 @@
 
         async function refreshScriptHistoryList() {
             const listEl = document.getElementById('scriptHistoryList');
-            if (!listEl || !currentAccount || !db || !firebaseUser) return;
+            if (!listEl) return;
 
             listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Ładowanie historii Twoich skryptów...</p>';
 
-            try {
-                const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'studio_history');
-                const snap = await getDocs(colRef);
-                const entries = [];
+            const mergedById = new Map();
+            readLocalHistoryEntries().forEach(item => {
+                if (item && item.id) mergedById.set(item.id, item);
+            });
 
-                snap.forEach(docSnap => {
-                    const data = docSnap.data();
-                    if (data.ownerAccountId === currentAccount.accountId && data.ownerToken === currentAccount.ownerToken) {
-                        entries.push({ id: docSnap.id, ...data });
+            if (currentAccount && db && firebaseUser) {
+                try {
+                    const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'studio_history');
+                    const snap = await getDocs(colRef);
+                    snap.forEach(docSnap => {
+                        const data = docSnap.data();
+                        if (data.ownerAccountId === currentAccount.accountId && data.ownerToken === currentAccount.ownerToken) {
+                            mergedById.set(docSnap.id, { id: docSnap.id, ...data });
+                        }
+                    });
+                } catch (err) {
+                    console.warn('Błąd pobierania historii z chmury:', err);
+                }
+            }
+
+            const entries = Array.from(mergedById.values());
+            entries.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+            if (entries.length === 0) {
+                listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Historia jest jeszcze pusta. Zacznij układać klocki, a każda wersja pojawi się tutaj automatycznie!</p>';
+                return;
+            }
+
+            listEl.innerHTML = '';
+            entries.slice(0, 50).forEach((entry, idx) => {
+                const card = document.createElement('div');
+                card.className = 'rounded-xl bg-mc-card border border-mc-border p-3 flex items-center justify-between gap-3';
+
+                const info = document.createElement('div');
+                info.className = 'min-w-0';
+
+                const topRow = document.createElement('div');
+                topRow.className = 'flex items-center gap-2 mb-0.5';
+
+                const badge = document.createElement('span');
+                badge.className = 'text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30';
+                badge.textContent = idx === 0 ? 'Najnowsza' : `#${entries.length - idx}`;
+
+                const title = document.createElement('span');
+                title.className = 'text-xs font-bold text-white truncate';
+                title.textContent = entry.summary || 'Wersja skryptu';
+
+                topRow.appendChild(badge);
+                topRow.appendChild(title);
+
+                const meta = document.createElement('div');
+                meta.className = 'text-[11px] text-slate-400';
+                meta.textContent = `${new Date(entry.createdAt || Date.now()).toLocaleString('pl-PL')} • ${entry.reason || 'Edycja'}`;
+
+                info.appendChild(topRow);
+                info.appendChild(meta);
+
+                const actions = document.createElement('div');
+                actions.className = 'flex items-center gap-1.5 shrink-0';
+
+                const restoreBtn = document.createElement('button');
+                restoreBtn.type = 'button';
+                restoreBtn.className = 'px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold transition cursor-pointer';
+                restoreBtn.innerHTML = '<i class="fa-solid fa-rotate-left mr-1"></i>Przywróć';
+                restoreBtn.addEventListener('click', () => {
+                    try {
+                        const parsed = JSON.parse(entry.blocksJson || '[]');
+                        lastRecordedHistoryHash = entry.blocksJson || '';
+                        window.setWorkspaceBlocksState(parsed);
+                        closeHistoryModal();
+                        window.showToast('Przywrócono wybraną wersję z historii!');
+                    } catch (e) {
+                        window.showToast('Nie udało się przywrócić tej wersji.');
                     }
                 });
 
-                entries.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-
-                if (entries.length === 0) {
-                    listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Historia jest jeszcze pusta. Zacznij układać klocki, a każda wersja pojawi się tutaj automatycznie!</p>';
-                    return;
-                }
-
-                listEl.innerHTML = '';
-                entries.slice(0, 50).forEach((entry, idx) => {
-                    const card = document.createElement('div');
-                    card.className = 'rounded-xl bg-mc-card border border-mc-border p-3 flex items-center justify-between gap-3';
-
-                    const info = document.createElement('div');
-                    info.className = 'min-w-0';
-
-                    const topRow = document.createElement('div');
-                    topRow.className = 'flex items-center gap-2 mb-0.5';
-
-                    const badge = document.createElement('span');
-                    badge.className = 'text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30';
-                    badge.textContent = idx === 0 ? 'Najnowsza' : `#${entries.length - idx}`;
-
-                    const title = document.createElement('span');
-                    title.className = 'text-xs font-bold text-white truncate';
-                    title.textContent = entry.summary || 'Wersja skryptu';
-
-                    topRow.appendChild(badge);
-                    topRow.appendChild(title);
-
-                    const meta = document.createElement('div');
-                    meta.className = 'text-[11px] text-slate-400';
-                    meta.textContent = `${new Date(entry.createdAt || Date.now()).toLocaleString('pl-PL')} • ${entry.reason || 'Edycja'}`;
-
-                    info.appendChild(topRow);
-                    info.appendChild(meta);
-
-                    const actions = document.createElement('div');
-                    actions.className = 'flex items-center gap-1.5 shrink-0';
-
-                    const restoreBtn = document.createElement('button');
-                    restoreBtn.type = 'button';
-                    restoreBtn.className = 'px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold transition cursor-pointer';
-                    restoreBtn.innerHTML = '<i class="fa-solid fa-rotate-left mr-1"></i>Przywróć';
-                    restoreBtn.addEventListener('click', () => {
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.title = 'Usuń wpis z historii';
+                delBtn.className = 'px-2 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white text-xs transition cursor-pointer';
+                delBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+                delBtn.addEventListener('click', async () => {
+                    const updatedLocal = readLocalHistoryEntries().filter(x => x.id !== entry.id);
+                    writeLocalHistoryEntries(updatedLocal);
+                    if (currentAccount && db && firebaseUser) {
                         try {
-                            const parsed = JSON.parse(entry.blocksJson || '[]');
-                            lastRecordedHistoryHash = entry.blocksJson || '';
-                            window.setWorkspaceBlocksState(parsed);
-                            closeHistoryModal();
-                            window.showToast('Przywrócono wybraną wersję z historii!');
-                        } catch (e) {
-                            window.showToast('Nie udało się przywrócić tej wersji.');
-                        }
-                    });
-
-                    const delBtn = document.createElement('button');
-                    delBtn.type = 'button';
-                    delBtn.title = 'Usuń wpis z historii';
-                    delBtn.className = 'px-2 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white text-xs transition cursor-pointer';
-                    delBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
-                    delBtn.addEventListener('click', async () => {
-                        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'studio_history', entry.id));
-                        window.showToast('Usunięto wpis z historii.');
-                        await refreshScriptHistoryList();
-                    });
-
-                    actions.appendChild(restoreBtn);
-                    actions.appendChild(delBtn);
-
-                    card.appendChild(info);
-                    card.appendChild(actions);
-                    listEl.appendChild(card);
+                            await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'studio_history', entry.id));
+                        } catch (e) {}
+                    }
+                    window.showToast('Usunięto wpis z historii.');
+                    await refreshScriptHistoryList();
                 });
-            } catch (err) {
-                listEl.innerHTML = '<p class="text-xs text-rose-300 text-center py-6">Nie udało się pobrać historii skryptów.</p>';
-            }
+
+                actions.appendChild(restoreBtn);
+                actions.appendChild(delBtn);
+
+                card.appendChild(info);
+                card.appendChild(actions);
+                listEl.appendChild(card);
+            });
         }
 
         initCloudBackend();
