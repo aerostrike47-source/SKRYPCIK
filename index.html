@@ -290,9 +290,15 @@
                     </button>
                 </form>
 
-                <div class="mt-4 pt-3 border-t border-mc-border/70 flex items-center gap-2 text-[11px] text-slate-400">
-                    <i class="fa-solid fa-lock text-emerald-400"></i>
-                    <span>Każde nowe konto otrzymuje rangę <strong class="text-slate-200">CZLONEK</strong> oraz własną historię skryptów.</span>
+                <div class="mt-4 pt-3 border-t border-mc-border/70 flex flex-col gap-1.5 text-[11px] text-slate-400">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-lock text-emerald-400"></i>
+                        <span>Każde nowe konto otrzymuje rangę <strong class="text-slate-200">CZLONEK</strong> oraz własną historię skryptów.</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-amber-300/90">
+                        <i class="fa-solid fa-crown"></i>
+                        <span>Kod admina: <strong class="font-mono">ADMIN2026</strong> (tylko dla 1 osoby po wejściu w <strong class="font-mono">NAGRODA</strong>).</span>
+                    </div>
                 </div>
             </div>
         </div>
@@ -651,6 +657,48 @@
             }
         };
 
+        const LOCAL_ACCOUNTS_KEY = 'mcstudio_accounts_registry_v1';
+        const LOCAL_ADMIN_LOCK_KEY = 'mcstudio_admin_code_owner_v1';
+
+        function readLocalAccountsRegistry() {
+            try {
+                const raw = localStorage.getItem(LOCAL_ACCOUNTS_KEY);
+                const parsed = raw ? JSON.parse(raw) : {};
+                return parsed && typeof parsed === 'object' ? parsed : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function writeLocalAccountsRegistry(registry) {
+            try {
+                localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(registry));
+            } catch (e) {
+                console.warn('Nie udało się zapisać lokalnego rejestru kont:', e);
+            }
+        }
+
+        function readLocalAdminOwner() {
+            try {
+                const raw = localStorage.getItem(LOCAL_ADMIN_LOCK_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function writeLocalAdminOwner(ownerObj) {
+            try {
+                if (ownerObj) {
+                    localStorage.setItem(LOCAL_ADMIN_LOCK_KEY, JSON.stringify(ownerObj));
+                } else {
+                    localStorage.removeItem(LOCAL_ADMIN_LOCK_KEY);
+                }
+            } catch (e) {
+                console.warn('Nie udało się zapisać właściciela KODU ADMIN:', e);
+            }
+        }
+
         let currentAccount = null;
         let authMode = 'login';
         let cachedAdminMembers = [];
@@ -718,6 +766,13 @@
                     const accData = accSnap.data();
                     freshRank = accData.rank || freshRank;
                     freshAdmin = Boolean(accData.isAdmin || freshRank === 'ADMIN');
+                } else {
+                    const localReg = readLocalAccountsRegistry();
+                    const localAcc = localReg[restored.accountId];
+                    if (localAcc) {
+                        freshRank = localAcc.rank || freshRank;
+                        freshAdmin = Boolean(localAcc.isAdmin || freshRank === 'ADMIN');
+                    }
                 }
 
                 currentAccount = {
@@ -1118,12 +1173,10 @@
                 return;
             }
 
-            if (!db || !firebaseUser) {
-                showAuthError('Trwa łączenie z serwerem kont. Spróbuj ponownie za chwilę.');
-                return;
-            }
-
-            const accountDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'studio_accounts', cleanUser);
+            const localRegistry = readLocalAccountsRegistry();
+            const accountDocRef = (db && firebaseUser)
+                ? doc(db, 'artifacts', appId, 'public', 'data', 'studio_accounts', cleanUser)
+                : null;
 
             try {
                 if (authMode === 'register') {
@@ -1132,8 +1185,17 @@
                         return;
                     }
 
-                    const existingSnap = await getDoc(accountDocRef);
-                    if (existingSnap.exists()) {
+                    let alreadyExists = Boolean(localRegistry[cleanUser]);
+                    if (!alreadyExists && accountDocRef) {
+                        const existingSnap = await getDoc(accountDocRef);
+                        if (existingSnap.exists()) {
+                            alreadyExists = true;
+                            localRegistry[cleanUser] = existingSnap.data();
+                            writeLocalAccountsRegistry(localRegistry);
+                        }
+                    }
+
+                    if (alreadyExists) {
                         showAuthError('Ta nazwa użytkownika jest już zajęta! Wybierz inną.');
                         return;
                     }
@@ -1142,7 +1204,7 @@
                     const passwordHash = await hashPasswordWithSalt(password, salt);
                     const ownerToken = generateRandomSalt();
 
-                    await setDoc(accountDocRef, {
+                    const newAccountRecord = {
                         accountId: cleanUser,
                         username: cleanUser,
                         displayName: rawUser.trim(),
@@ -1153,7 +1215,18 @@
                         isAdmin: false,
                         ownerToken,
                         createdAt: Date.now()
-                    });
+                    };
+
+                    localRegistry[cleanUser] = newAccountRecord;
+                    writeLocalAccountsRegistry(localRegistry);
+
+                    if (accountDocRef) {
+                        try {
+                            await setDoc(accountDocRef, newAccountRecord);
+                        } catch (cloudErr) {
+                            console.warn('Zapisano konto lokalnie (chmura niedostępna):', cloudErr);
+                        }
+                    }
 
                     currentAccount = {
                         accountId: cleanUser,
@@ -1170,22 +1243,39 @@
                     window.scheduleAccountAutosave();
                     window.showToast(`Utworzono konto ${currentAccount.displayName} z rangą CZLONEK!`);
                 } else {
-                    const existingSnap = await getDoc(accountDocRef);
-                    if (!existingSnap.exists()) {
+                    let accData = localRegistry[cleanUser] || null;
+                    if (!accData && accountDocRef) {
+                        try {
+                            const existingSnap = await getDoc(accountDocRef);
+                            if (existingSnap.exists()) {
+                                accData = existingSnap.data();
+                                localRegistry[cleanUser] = accData;
+                                writeLocalAccountsRegistry(localRegistry);
+                            }
+                        } catch (cloudErr) {
+                            console.warn('Błąd odczytu konta z chmury:', cloudErr);
+                        }
+                    }
+
+                    if (!accData) {
                         showAuthError('Nie znaleziono konta o takiej nazwie użytkownika.');
                         return;
                     }
 
-                    const accData = existingSnap.data();
                     const checkHash = await hashPasswordWithSalt(password, accData.salt);
+                    const directRecoveryMatch = accData.recoveryPassword && accData.recoveryPassword === password;
 
-                    if (checkHash !== accData.passwordHash) {
+                    if (checkHash !== accData.passwordHash && !directRecoveryMatch) {
                         showAuthError('Nieprawidłowe hasło! Dostęp zablokowany.');
                         return;
                     }
 
                     const rank = accData.rank || 'CZLONEK';
                     const isAdmin = Boolean(accData.isAdmin || rank === 'ADMIN');
+                    const activeToken = accData.ownerToken || generateRandomSalt();
+                    accData.ownerToken = activeToken;
+                    localRegistry[cleanUser] = accData;
+                    writeLocalAccountsRegistry(localRegistry);
 
                     currentAccount = {
                         accountId: accData.accountId || cleanUser,
@@ -1193,7 +1283,7 @@
                         displayName: accData.displayName || rawUser.trim(),
                         rank,
                         isAdmin,
-                        ownerToken: accData.ownerToken
+                        ownerToken: activeToken
                     };
 
                     await saveSessionToCloud(rememberMe);
@@ -1259,30 +1349,64 @@
 
             if (rawCode === ADMIN_MASTER_CODE) {
                 try {
+                    let existingAdminOwner = null;
+                    const localOwner = readLocalAdminOwner();
+                    if (localOwner && localOwner.accountId && localOwner.accountId !== currentAccount.accountId) {
+                        existingAdminOwner = localOwner.displayName || localOwner.username || localOwner.accountId;
+                    }
+
+                    const localRegistry = readLocalAccountsRegistry();
+                    Object.values(localRegistry).forEach(acc => {
+                        if (acc && acc.isAdmin && acc.accountId && acc.accountId !== currentAccount.accountId) {
+                            existingAdminOwner = acc.displayName || acc.username || acc.accountId;
+                        }
+                    });
+
                     if (db && firebaseUser) {
                         const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'studio_accounts');
                         const snap = await getDocs(colRef);
-                        let existingAdminOwner = null;
                         snap.forEach(d => {
                             const data = d.data();
                             if (data.isAdmin && data.accountId !== currentAccount.accountId) {
                                 existingAdminOwner = data.displayName || data.username;
                             }
                         });
+                    }
 
-                        if (existingAdminOwner) {
-                            showRewardFeedback(`KOD ADMIN został już wykorzystany przez: ${existingAdminOwner}! Tylko 1 osoba może aktywować ten kod.`, false);
-                            return;
-                        }
+                    if (existingAdminOwner) {
+                        showRewardFeedback(`KOD ADMIN został już wykorzystany przez: ${existingAdminOwner}! Tylko 1 osoba może aktywować ten kod.`, false);
+                        return;
+                    }
 
-                        const accRef = doc(db, 'artifacts', appId, 'public', 'data', 'studio_accounts', currentAccount.accountId);
-                        const accSnap = await getDoc(accRef);
-                        if (accSnap.exists()) {
-                            await setDoc(accRef, {
-                                ...accSnap.data(),
-                                rank: 'ADMIN',
-                                isAdmin: true
-                            });
+                    if (localRegistry[currentAccount.accountId]) {
+                        localRegistry[currentAccount.accountId] = {
+                            ...localRegistry[currentAccount.accountId],
+                            rank: 'ADMIN',
+                            isAdmin: true
+                        };
+                        writeLocalAccountsRegistry(localRegistry);
+                    }
+
+                    writeLocalAdminOwner({
+                        accountId: currentAccount.accountId,
+                        username: currentAccount.username,
+                        displayName: currentAccount.displayName,
+                        claimedAt: Date.now()
+                    });
+
+                    if (db && firebaseUser) {
+                        try {
+                            const accRef = doc(db, 'artifacts', appId, 'public', 'data', 'studio_accounts', currentAccount.accountId);
+                            const accSnap = await getDoc(accRef);
+                            if (accSnap.exists()) {
+                                await setDoc(accRef, {
+                                    ...accSnap.data(),
+                                    rank: 'ADMIN',
+                                    isAdmin: true
+                                });
+                            }
+                        } catch (cloudErr) {
+                            console.warn('Zapisano ADMIN lokalnie:', cloudErr);
                         }
                     }
 
@@ -1307,14 +1431,26 @@
             try {
                 if (reward.rank) {
                     currentAccount.rank = reward.rank;
+                    const localRegistry = readLocalAccountsRegistry();
+                    if (localRegistry[currentAccount.accountId]) {
+                        localRegistry[currentAccount.accountId] = {
+                            ...localRegistry[currentAccount.accountId],
+                            rank: reward.rank
+                        };
+                        writeLocalAccountsRegistry(localRegistry);
+                    }
                     if (db && firebaseUser) {
-                        const accRef = doc(db, 'artifacts', appId, 'public', 'data', 'studio_accounts', currentAccount.accountId);
-                        const accSnap = await getDoc(accRef);
-                        if (accSnap.exists()) {
-                            await setDoc(accRef, {
-                                ...accSnap.data(),
-                                rank: reward.rank
-                            });
+                        try {
+                            const accRef = doc(db, 'artifacts', appId, 'public', 'data', 'studio_accounts', currentAccount.accountId);
+                            const accSnap = await getDoc(accRef);
+                            if (accSnap.exists()) {
+                                await setDoc(accRef, {
+                                    ...accSnap.data(),
+                                    rank: reward.rank
+                                });
+                            }
+                        } catch (cloudErr) {
+                            console.warn('Zapisano rangę lokalnie:', cloudErr);
                         }
                     }
                     await saveSessionToCloud(true);
@@ -1355,23 +1491,35 @@
 
         window.refreshAdminMembersList = async function() {
             const container = document.getElementById('adminMembersListContainer');
-            if (!container || !db || !firebaseUser) return;
+            if (!container) return;
 
             container.innerHTML = '<p class="text-xs text-slate-400 text-center py-8">Pobieranie listy wszystkich członków...</p>';
 
-            try {
-                const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'studio_accounts');
-                const snap = await getDocs(colRef);
-                const list = [];
-                snap.forEach(docSnap => {
-                    list.push({ id: docSnap.id, ...docSnap.data() });
-                });
-                list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-                cachedAdminMembers = list;
-                renderAdminMembersList();
-            } catch (err) {
-                container.innerHTML = '<p class="text-xs text-rose-300 text-center py-8">Błąd podczas ładowania członków.</p>';
+            const mergedById = new Map();
+            const localRegistry = readLocalAccountsRegistry();
+            Object.entries(localRegistry).forEach(([accId, data]) => {
+                if (data && typeof data === 'object') {
+                    mergedById.set(accId, { id: accId, ...data });
+                }
+            });
+
+            if (db && firebaseUser) {
+                try {
+                    const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'studio_accounts');
+                    const snap = await getDocs(colRef);
+                    snap.forEach(docSnap => {
+                        const data = docSnap.data();
+                        mergedById.set(docSnap.id, { id: docSnap.id, ...data });
+                    });
+                } catch (err) {
+                    console.warn('Błąd pobierania członków z chmury, używam rejestru lokalnego:', err);
+                }
             }
+
+            const list = Array.from(mergedById.values());
+            list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            cachedAdminMembers = list;
+            renderAdminMembersList();
         };
 
         window.renderAdminMembersList = function() {
@@ -1475,12 +1623,27 @@
                 rankSelect.addEventListener('change', async (e) => {
                     const newRank = e.target.value;
                     try {
-                        const accRef = doc(db, 'artifacts', appId, 'public', 'data', 'studio_accounts', member.id);
-                        await setDoc(accRef, {
-                            ...member,
-                            rank: newRank,
-                            isAdmin: newRank === 'ADMIN'
-                        });
+                        const localRegistry = readLocalAccountsRegistry();
+                        if (localRegistry[member.id]) {
+                            localRegistry[member.id] = {
+                                ...localRegistry[member.id],
+                                rank: newRank,
+                                isAdmin: newRank === 'ADMIN'
+                            };
+                            writeLocalAccountsRegistry(localRegistry);
+                        }
+                        if (db && firebaseUser) {
+                            try {
+                                const accRef = doc(db, 'artifacts', appId, 'public', 'data', 'studio_accounts', member.id);
+                                await setDoc(accRef, {
+                                    ...member,
+                                    rank: newRank,
+                                    isAdmin: newRank === 'ADMIN'
+                                });
+                            } catch (cloudErr) {
+                                console.warn('Zmieniono rangę lokalnie:', cloudErr);
+                            }
+                        }
                         member.rank = newRank;
                         member.isAdmin = newRank === 'ADMIN';
                         if (currentAccount && currentAccount.accountId === member.id) {
@@ -1505,7 +1668,22 @@
                     delBtn.innerHTML = '<i class="fa-solid fa-user-xmark"></i>';
                     delBtn.addEventListener('click', async () => {
                         try {
-                            await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'studio_accounts', member.id));
+                            const localRegistry = readLocalAccountsRegistry();
+                            delete localRegistry[member.id];
+                            writeLocalAccountsRegistry(localRegistry);
+
+                            const adminOwner = readLocalAdminOwner();
+                            if (adminOwner && adminOwner.accountId === member.id) {
+                                writeLocalAdminOwner(null);
+                            }
+
+                            if (db && firebaseUser) {
+                                try {
+                                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'studio_accounts', member.id));
+                                } catch (cloudErr) {
+                                    console.warn('Usunięto konto lokalnie:', cloudErr);
+                                }
+                            }
                             cachedAdminMembers = cachedAdminMembers.filter(x => x.id !== member.id);
                             renderAdminMembersList();
                             window.showToast(`Usunięto członka ${member.displayName}.`);
