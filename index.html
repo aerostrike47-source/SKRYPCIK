@@ -182,7 +182,14 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-            <!-- Panel konta i zapisu w chmurze -->
+            <!-- Szybki dostęp do historii skryptów bez zbędnych opcji -->
+            <button type="button" onclick="openHistoryModal()"
+                class="px-3 py-2 rounded-xl text-xs font-bold bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 border border-amber-400/40 transition cursor-pointer flex items-center gap-1.5">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+                <span>Historia skryptów</span>
+            </button>
+
+            <!-- Ukryte / opcjonalne konta (nie blokują startu aplikacji) -->
             <div id="userAccountBadge" class="hidden items-center gap-2 bg-mc-card border border-mc-border rounded-xl px-3 py-1.5 text-xs">
                 <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                 <div class="flex items-center gap-1.5">
@@ -192,10 +199,6 @@
                 <button type="button" onclick="openRewardModal()"
                     class="ml-1 px-2.5 py-1 rounded-lg bg-gradient-to-r from-amber-500/30 to-yellow-500/30 hover:from-amber-500/50 hover:to-yellow-500/50 text-amber-200 border border-amber-400/40 font-extrabold transition cursor-pointer">
                     <i class="fa-solid fa-gift mr-1"></i>NAGRODA
-                </button>
-                <button type="button" onclick="openHistoryModal()"
-                    class="px-2.5 py-1 rounded-lg bg-purple-600/25 hover:bg-purple-600/40 text-purple-300 border border-purple-500/30 font-semibold transition cursor-pointer">
-                    <i class="fa-solid fa-clock-rotate-left mr-1"></i>Historia
                 </button>
                 <button type="button" onclick="openProjectsModal()"
                     class="px-2.5 py-1 rounded-lg bg-sky-600/25 hover:bg-sky-600/40 text-sky-300 border border-sky-500/30 font-semibold transition cursor-pointer">
@@ -211,19 +214,16 @@
                 </button>
             </div>
 
-            <button id="openAuthBtn" type="button" onclick="openAuthModal('register')"
-                class="px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg transition cursor-pointer flex items-center gap-1.5">
-                <i class="fa-solid fa-user-plus"></i>
-                <span>Załóż konto / Zaloguj</span>
+            <button id="openAuthBtn" type="button" onclick="openAuthModal('login')"
+                class="hidden px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600/80 hover:bg-indigo-500 text-white shadow-lg transition cursor-pointer items-center gap-1.5">
+                <i class="fa-solid fa-user"></i>
+                <span>Konto</span>
             </button>
         </div>
     </header>
 
-    <!-- Modal Logowania i Tworzenia Konta (wyświetlany na start) -->
-    <div id="authModal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 backdrop-blur-md p-4">
-        <div class="w-full max-w-md rounded-2xl bg-mc-panel border border-indigo-500/40 shadow-2xl overflow-hidden">
-            <div class="p-4 border-b border-mc-border flex items-center justify-between bg-gradient-to-r from-indigo-950/70 to-slate-950/70">
-                <div class="flex items-center gap-2.5">
+    <!-- Modal Logowania i Tworzenia Konta (otwierany tylko ręcznie na życzenie) -->
+    <div id="authModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/90 backdrop-blur-md p-4">
                     <div class="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center text-indigo-300">
                         <i class="fa-solid fa-user-shield"></i>
                     </div>
@@ -1563,16 +1563,16 @@
         };
 
         window.openHistoryModal = async function() {
-            if (!currentAccount) {
-                openAuthModal('login');
-                return;
-            }
             if (window.getWorkspaceBlocksState().length > 0) {
                 await window.recordScriptHistorySnapshot('Podgląd historii');
             }
             const modal = document.getElementById('historyModal');
             const sub = document.getElementById('historyOwnerSubtitle');
-            if (sub) sub.textContent = `Historia konta: ${currentAccount.displayName} (${currentAccount.rank || 'CZLONEK'})`;
+            if (sub) {
+                sub.textContent = currentAccount
+                    ? `Historia konta: ${currentAccount.displayName} (${currentAccount.rank || 'CZLONEK'})`
+                    : 'Wszystkie Twoje zapisane wersje skryptów';
+            }
             if (modal) {
                 modal.classList.remove('hidden');
                 modal.classList.add('flex');
@@ -1614,97 +1614,65 @@
                 }
             }
 
-            const entries = Array.from(mergedById.values());
-            entries.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            const entries = Array.from(mergedById.values()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
             if (entries.length === 0) {
-                listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Historia jest jeszcze pusta. Zacznij układać klocki, a każda wersja pojawi się tutaj automatycznie!</p>';
+                listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Brak zapisanych wersji w historii. Kliknij „Zapisz migawkę teraz” lub ułóż klocki na planszy.</p>';
                 return;
             }
 
             listEl.innerHTML = '';
-            entries.slice(0, 50).forEach((entry, idx) => {
+            entries.forEach(entry => {
                 const card = document.createElement('div');
                 card.className = 'rounded-xl bg-mc-card border border-mc-border p-3 flex items-center justify-between gap-3';
 
                 const info = document.createElement('div');
                 info.className = 'min-w-0';
 
-                const topRow = document.createElement('div');
-                topRow.className = 'flex items-center gap-2 mb-0.5';
+                const titleEl = document.createElement('div');
+                titleEl.className = 'text-xs font-bold text-white truncate';
+                titleEl.textContent = entry.summary || 'Wersja skryptu';
 
-                const badge = document.createElement('span');
-                badge.className = 'text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30';
-                badge.textContent = idx === 0 ? 'Najnowsza' : `#${entries.length - idx}`;
+                const metaEl = document.createElement('div');
+                metaEl.className = 'text-[11px] text-slate-400';
+                metaEl.textContent = `${new Date(entry.createdAt || Date.now()).toLocaleString('pl-PL')} • ${entry.reason || 'Zapis'}`;
 
-                const title = document.createElement('span');
-                title.className = 'text-xs font-bold text-white truncate';
-                title.textContent = entry.summary || 'Wersja skryptu';
-
-                topRow.appendChild(badge);
-                topRow.appendChild(title);
-
-                const meta = document.createElement('div');
-                meta.className = 'text-[11px] text-slate-400';
-                meta.textContent = `${new Date(entry.createdAt || Date.now()).toLocaleString('pl-PL')} • ${entry.reason || 'Edycja'}`;
-
-                info.appendChild(topRow);
-                info.appendChild(meta);
-
-                const actions = document.createElement('div');
-                actions.className = 'flex items-center gap-1.5 shrink-0';
+                info.appendChild(titleEl);
+                info.appendChild(metaEl);
 
                 const restoreBtn = document.createElement('button');
                 restoreBtn.type = 'button';
-                restoreBtn.className = 'px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold transition cursor-pointer';
+                restoreBtn.className = 'px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold transition cursor-pointer shrink-0';
                 restoreBtn.innerHTML = '<i class="fa-solid fa-rotate-left mr-1"></i>Przywróć';
                 restoreBtn.addEventListener('click', () => {
                     try {
                         const parsed = JSON.parse(entry.blocksJson || '[]');
-                        lastRecordedHistoryHash = entry.blocksJson || '';
                         window.setWorkspaceBlocksState(parsed);
                         closeHistoryModal();
-                        window.showToast('Przywrócono wybraną wersję z historii!');
+                        window.showToast('Przywrócono wersję skryptu z historii!');
                     } catch (e) {
                         window.showToast('Nie udało się przywrócić tej wersji.');
                     }
                 });
 
-                const delBtn = document.createElement('button');
-                delBtn.type = 'button';
-                delBtn.title = 'Usuń wpis z historii';
-                delBtn.className = 'px-2 py-1.5 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white text-xs transition cursor-pointer';
-                delBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
-                delBtn.addEventListener('click', async () => {
-                    const updatedLocal = readLocalHistoryEntries().filter(x => x.id !== entry.id);
-                    writeLocalHistoryEntries(updatedLocal);
-                    if (currentAccount && db && firebaseUser) {
-                        try {
-                            await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'studio_history', entry.id));
-                        } catch (e) {}
-                    }
-                    window.showToast('Usunięto wpis z historii.');
-                    await refreshScriptHistoryList();
-                });
-
-                actions.appendChild(restoreBtn);
-                actions.appendChild(delBtn);
-
                 card.appendChild(info);
-                card.appendChild(actions);
+                card.appendChild(restoreBtn);
                 listEl.appendChild(card);
             });
         }
 
-        initCloudBackend();
-    </script>
+        const ALL_POTION_EFFECTS = [
+            'SPEED', 'SLOWNESS', 'HASTE', 'MINING_FATIGUE', 'STRENGTH',
+            'INSTANT_HEALTH', 'INSTANT_DAMAGE', 'JUMP_BOOST', 'NAUSEA', 'REGENERATION',
+            'RESISTANCE', 'FIRE_RESISTANCE', 'WATER_BREATHING', 'INVISIBILITY', 'BLINDNESS',
+            'NIGHT_VISION', 'HUNGER', 'WEAKNESS', 'POISON', 'WITHER',
+            'HEALTH_BOOST', 'ABSORPTION', 'SATURATION', 'GLOWING', 'LEVITATION',
+            'LUCK', 'UNLUCK', 'SLOW_FALLING', 'CONDUIT_POWER', 'DOLPHINS_GRACE',
+            'BAD_OMEN', 'HERO_OF_THE_VILLAGE', 'DARKNESS', 'TRIAL_OMEN',
+            'WIND_CHARGED', 'WEAVING', 'OOZING', 'INFESTED'
+        ];
 
-    <script>
-        /**
-         * Definicje wszystkich dostępnych klocków w edytorze
-         */
         const BLOCK_DEFINITIONS = {
-            // === 1. START / WYZWALACZE ===
             trigger_command: {
                 category: 'triggers',
                 type: 'trigger',
@@ -1712,47 +1680,45 @@
                 icon: 'fa-terminal',
                 colorClass: 'bg-amber-600 border-amber-300 text-white',
                 fields: [
-                    { name: 'cmdName', label: 'Komenda /', type: 'command_input', default: '', placeholder: 'np. nagroda' },
+                    { name: 'cmdName', label: 'Komenda', type: 'command_input', default: 'start', placeholder: 'np. start' },
                     {
                         name: 'target',
-                        label: 'Dla kogo:',
+                        label: 'Kto:',
                         type: 'select',
                         default: 'PLAYER',
                         options: [
-                            { value: 'PLAYER', text: 'Dla gracza' },
-                            { value: 'PERMISSION', text: 'Tylko z uprawnieniem' },
-                            { value: 'ALL', text: 'Wszyscy' }
+                            { value: 'PLAYER', text: 'Tylko Gracz' },
+                            { value: 'PERMISSION', text: 'Z permisją' },
+                            { value: 'ALL', text: 'Każdy nadawca' }
                         ]
                     },
-                    { name: 'permission', label: 'Uprawnienie:', type: 'text', default: 'plugin.komenda', placeholder: 'np. vip.uzyj' }
+                    { name: 'permission', label: 'Permisja:', type: 'text', default: 'plugin.komenda', placeholder: 'np. vip.komenda' }
                 ]
             },
             trigger_action: {
                 category: 'triggers',
                 type: 'trigger',
-                label: 'Kiedy gracz zrobi akcję',
+                label: 'Kiedy wystąpi zdarzenie',
                 icon: 'fa-bolt',
-                colorClass: 'bg-amber-600 border-amber-300 text-white',
+                colorClass: 'bg-orange-600 border-orange-300 text-white',
                 fields: [
                     {
                         name: 'actionType',
-                        label: 'Akcja:',
+                        label: 'Zdarzenie:',
                         type: 'select',
-                        default: 'CHAT',
+                        default: 'JOIN',
                         options: [
-                            { value: 'CHAT', text: 'Napisze na czacie' },
-                            { value: 'JOIN', text: 'Wejdzie na serwer' },
-                            { value: 'QUIT', text: 'Wyjdzie z serwera' },
-                            { value: 'RIGHT_CLICK', text: 'Kliknie PPM' },
-                            { value: 'BREAK_BLOCK', text: 'Zniszczy blok' },
-                            { value: 'DEATH', text: 'Zginie' }
+                            { value: 'JOIN', text: 'Wejście na serwer' },
+                            { value: 'QUIT', text: 'Wyjście z serwera' },
+                            { value: 'CHAT', text: 'Wiadomość na czacie' },
+                            { value: 'RIGHT_CLICK', text: 'Interakcja / Kliknięcie' },
+                            { value: 'BREAK_BLOCK', text: 'Zniszczenie bloku' },
+                            { value: 'DEATH', text: 'Śmierć gracza' }
                         ]
                     },
-                    { name: 'chatWord', label: 'Słowo / wartość:', type: 'text', default: 'START', placeholder: 'np. START' }
+                    { name: 'chatWord', label: 'Słowo:', type: 'text', default: 'START', placeholder: 'np. START' }
                 ]
             },
-
-            // === 2. AKCJE GRACZA ===
             action_give_item: {
                 category: 'player_actions',
                 type: 'action',
@@ -1776,52 +1742,52 @@
             action_title: {
                 category: 'player_actions',
                 type: 'action',
-                label: 'Pokaż tytuł na ekranie (Title)',
+                label: 'Wyświetl tytuł na ekranie',
                 icon: 'fa-heading',
                 colorClass: 'bg-sky-600 border-sky-300 text-white',
                 fields: [
-                    { name: 'title', label: 'Tytuł:', type: 'text', default: '&6&lNAGRODA!', placeholder: 'Główny napis' },
-                    { name: 'subtitle', label: 'Podtytuł:', type: 'text', default: '&fOdebrano pakiet startowy', placeholder: 'Dolny napis' }
+                    { name: 'title', label: 'Tytuł:', type: 'text', default: '&6&lWITAJ!', placeholder: 'Duży napis' },
+                    { name: 'subtitle', label: 'Podtytuł:', type: 'text', default: '&e{player}', placeholder: 'Mały napis' }
                 ]
             },
             action_actionbar: {
                 category: 'player_actions',
                 type: 'action',
-                label: 'Pokaż pasek akcji (ActionBar)',
-                icon: 'fa-window-minimize',
+                label: 'Wyślij pasek akcji (ActionBar)',
+                icon: 'fa-ellipsis',
                 colorClass: 'bg-sky-600 border-sky-300 text-white',
                 fields: [
-                    { name: 'text', label: 'Tekst:', type: 'text', default: '&eAktywowano bonus dla {player}!', placeholder: 'Tekst nad paskiem HP' }
+                    { name: 'text', label: 'Pasek:', type: 'text', default: '&aAktywowano bonus dla &e{player}', placeholder: 'Tekst na dole ekranu' }
                 ]
             },
             action_teleport: {
                 category: 'player_actions',
                 type: 'action',
-                label: 'Teleportuj gracza na koordynaty',
-                icon: 'fa-location-crosshairs',
+                label: 'Teleportuj gracza na X Y Z',
+                icon: 'fa-location-dot',
                 colorClass: 'bg-sky-600 border-sky-300 text-white',
                 fields: [
-                    { name: 'x', label: 'X:', type: 'number', default: 0 },
-                    { name: 'y', label: 'Y:', type: 'number', default: 100 },
-                    { name: 'z', label: 'Z:', type: 'number', default: 0 }
+                    { name: 'x', label: 'X:', type: 'number', default: 0, min: -30000000, max: 30000000 },
+                    { name: 'y', label: 'Y:', type: 'number', default: 100, min: -64, max: 320 },
+                    { name: 'z', label: 'Z:', type: 'number', default: 0, min: -30000000, max: 30000000 }
                 ]
             },
             action_heal: {
                 category: 'player_actions',
                 type: 'action',
                 label: 'Ulecz i nakarm gracza',
-                icon: 'fa-heart',
+                icon: 'fa-heart-pulse',
                 colorClass: 'bg-sky-600 border-sky-300 text-white',
                 fields: []
             },
             action_xp: {
                 category: 'player_actions',
                 type: 'action',
-                label: 'Dodaj poziomy XP graczowi',
+                label: 'Dodaj poziomy XP',
                 icon: 'fa-star',
                 colorClass: 'bg-sky-600 border-sky-300 text-white',
                 fields: [
-                    { name: 'levels', label: 'Poziomy XP:', type: 'number', default: 5, min: 1, max: 1000 }
+                    { name: 'levels', label: 'Poziomy:', type: 'number', default: 5, min: 1, max: 1000 }
                 ]
             },
             action_gamemode: {
@@ -1837,10 +1803,10 @@
                         type: 'select',
                         default: 'SURVIVAL',
                         options: [
-                            { value: 'SURVIVAL', text: 'Przetrwanie (Survival)' },
-                            { value: 'CREATIVE', text: 'Kreatywny (Creative)' },
-                            { value: 'ADVENTURE', text: 'Przygoda (Adventure)' },
-                            { value: 'SPECTATOR', text: 'Obserwator (Spectator)' }
+                            { value: 'SURVIVAL', text: 'Przetrwanie (SURVIVAL)' },
+                            { value: 'CREATIVE', text: 'Kreatywny (CREATIVE)' },
+                            { value: 'ADVENTURE', text: 'Przygoda (ADVENTURE)' },
+                            { value: 'SPECTATOR', text: 'Widz (SPECTATOR)' }
                         ]
                     }
                 ]
@@ -1852,67 +1818,19 @@
                 icon: 'fa-flask',
                 colorClass: 'bg-sky-600 border-sky-300 text-white',
                 fields: [
-                    {
-                        name: 'effect',
-                        label: 'Efekt:',
-                        type: 'searchable_select',
-                        default: 'SPEED',
-                        options: [
-                            'SPEED',
-                            'SLOWNESS',
-                            'HASTE',
-                            'MINING_FATIGUE',
-                            'STRENGTH',
-                            'INSTANT_HEALTH',
-                            'INSTANT_DAMAGE',
-                            'JUMP_BOOST',
-                            'NAUSEA',
-                            'REGENERATION',
-                            'RESISTANCE',
-                            'FIRE_RESISTANCE',
-                            'WATER_BREATHING',
-                            'INVISIBILITY',
-                            'BLINDNESS',
-                            'NIGHT_VISION',
-                            'HUNGER',
-                            'WEAKNESS',
-                            'POISON',
-                            'WITHER',
-                            'HEALTH_BOOST',
-                            'ABSORPTION',
-                            'SATURATION',
-                            'GLOWING',
-                            'LEVITATION',
-                            'LUCK',
-                            'UNLUCK',
-                            'SLOW_FALLING',
-                            'CONDUIT_POWER',
-                            'DOLPHINS_GRACE',
-                            'BAD_OMEN',
-                            'HERO_OF_THE_VILLAGE',
-                            'DARKNESS',
-                            'TRIAL_OMEN',
-                            'RAID_OMEN',
-                            'WIND_CHARGED',
-                            'WEAVING',
-                            'OOZING',
-                            'INFESTED'
-                        ]
-                    },
+                    { name: 'effect', label: 'Efekt:', type: 'searchable_select', default: 'SPEED', options: ALL_POTION_EFFECTS },
                     { name: 'seconds', label: 'Sekundy:', type: 'number', default: 30, min: 1, max: 600 },
-                    { name: 'poziom', label: 'Poziom:', type: 'number', default: 1, min: 1, max: 5 }
+                    { name: 'poziom', label: 'Poziom:', type: 'number', default: 1, min: 1, max: 10 }
                 ]
             },
             action_clear_effects: {
                 category: 'player_actions',
                 type: 'action',
-                label: 'Usuń wszystkie efekty mikstur',
-                icon: 'fa-ban',
+                label: 'Wyczyść efekty mikstur gracza',
+                icon: 'fa-broom',
                 colorClass: 'bg-sky-600 border-sky-300 text-white',
                 fields: []
             },
-
-            // === 3. ŚWIAT I EFEKTY ===
             action_sound: {
                 category: 'world_effects',
                 type: 'action',
@@ -1926,10 +1844,10 @@
                         type: 'select',
                         default: 'ENTITY_PLAYER_LEVELUP',
                         options: [
-                            { value: 'ENTITY_PLAYER_LEVELUP', text: 'Level Up' },
-                            { value: 'ENTITY_EXPERIENCE_ORB_PICKUP', text: 'XP Orb' },
-                            { value: 'BLOCK_NOTE_BLOCK_PLING', text: 'Pling' },
-                            { value: 'ENTITY_LIGHTNING_BOLT_THUNDER', text: 'Piorun' }
+                            { value: 'ENTITY_PLAYER_LEVELUP', text: 'Awans poziomu (LEVELUP)' },
+                            { value: 'ENTITY_EXPERIENCE_ORB_PICKUP', text: 'Kula XP (ORB_PICKUP)' },
+                            { value: 'BLOCK_NOTE_BLOCK_PLING', text: 'Dzwonek nutowy (PLING)' },
+                            { value: 'ENTITY_LIGHTNING_BOLT_THUNDER', text: 'Grzmot pioruna (THUNDER)' }
                         ]
                     }
                 ]
@@ -1937,51 +1855,50 @@
             action_particle: {
                 category: 'world_effects',
                 type: 'action',
-                label: 'Wyświetl cząsteczki wokół gracza',
+                label: 'Wywołaj cząsteczki wokół gracza',
                 icon: 'fa-sparkles',
                 colorClass: 'bg-emerald-600 border-emerald-300 text-white',
                 fields: [
                     {
                         name: 'particle',
-                        label: 'Efekt:',
+                        label: 'Typ:',
                         type: 'select',
                         default: 'HEART',
                         options: [
                             { value: 'HEART', text: 'Serduszka (HEART)' },
-                            { value: 'FLAME', text: 'Ogień (FLAME)' },
-                            { value: 'TOTEM', text: 'Totem nieśmiertelności (TOTEM)' },
-                            { value: 'VILLAGER_HAPPY', text: 'Szmaragdowe iskry' },
-                            { value: 'EXPLOSION_LARGE', text: 'Eksplozja' }
+                            { value: 'TOTEM', text: 'Totem (TOTEM)' },
+                            { value: 'FLAME', text: 'Płomienie (FLAME)' },
+                            { value: 'PORTAL', text: 'Portal (PORTAL)' }
                         ]
                     },
-                    { name: 'count', label: 'Ilość:', type: 'number', default: 25, min: 1, max: 300 }
+                    { name: 'count', label: 'Ilość:', type: 'number', default: 25, min: 1, max: 200 }
                 ]
             },
             action_lightning: {
                 category: 'world_effects',
                 type: 'action',
-                label: 'Uderz piorunem (efekt) w gracza',
-                icon: 'fa-cloud-bolt',
+                label: 'Uderz piorunem (efekt)',
+                icon: 'fa-bolt-lightning',
                 colorClass: 'bg-emerald-600 border-emerald-300 text-white',
                 fields: []
             },
             action_time_weather: {
                 category: 'world_effects',
                 type: 'action',
-                label: 'Ustaw czas lub pogodę na świecie',
+                label: 'Zmień porę dnia lub pogodę',
                 icon: 'fa-sun',
                 colorClass: 'bg-emerald-600 border-emerald-300 text-white',
                 fields: [
                     {
                         name: 'setting',
-                        label: 'Ustaw:',
+                        label: 'Ustawienie:',
                         type: 'select',
                         default: 'DAY',
                         options: [
-                            { value: 'DAY', text: 'Dzień (1000)' },
-                            { value: 'NIGHT', text: 'Noc (13000)' },
-                            { value: 'CLEAR', text: 'Słoneczna pogoda' },
-                            { value: 'STORM', text: 'Burza z deszczem' }
+                            { value: 'DAY', text: 'Ustaw dzień' },
+                            { value: 'NIGHT', text: 'Ustaw noc' },
+                            { value: 'CLEAR', text: 'Czysta pogoda' },
+                            { value: 'STORM', text: 'Burza i deszcz' }
                         ]
                     }
                 ]
@@ -1989,20 +1906,18 @@
             action_console_cmd: {
                 category: 'world_effects',
                 type: 'action',
-                label: 'Wykonaj komendę konsoli',
+                label: 'Wykonaj komendę jako konsola',
                 icon: 'fa-server',
                 colorClass: 'bg-emerald-600 border-emerald-300 text-white',
                 fields: [
-                    { name: 'cmd', label: 'Komenda (bez /):', type: 'text', default: 'broadcast &e{player} &faktywował skrypt!', placeholder: 'np. time set day' }
+                    { name: 'cmd', label: 'Komenda:', type: 'text', default: 'say Gracz {player} użył skryptu!', placeholder: 'np. say {player}' }
                 ]
             },
-
-            // === 4. LOGIKA I WARUNKI ===
             logic_if_perm: {
                 category: 'logic',
                 type: 'container',
-                label: 'Jeśli gracz ma uprawnienie',
-                icon: 'fa-shield-halved',
+                label: 'Jeśli gracz ma permisję',
+                icon: 'fa-shield',
                 colorClass: 'bg-purple-600 border-purple-300 text-white',
                 fields: [
                     { name: 'perm', label: 'Permisja:', type: 'text', default: 'vip.uzyj', placeholder: 'np. vip.uzyj' }
@@ -2012,73 +1927,151 @@
                 category: 'logic',
                 type: 'container',
                 label: 'Jeśli gracz kuca (Shift)',
-                icon: 'fa-person-walking',
+                icon: 'fa-person-arrow-down-to-line',
                 colorClass: 'bg-purple-600 border-purple-300 text-white',
                 fields: []
             },
             logic_if_health: {
                 category: 'logic',
                 type: 'container',
-                label: 'Jeśli gracz ma mniej HP niż',
-                icon: 'fa-heart-crack',
+                label: 'Jeśli HP gracza jest poniżej X',
+                icon: 'fa-heart',
                 colorClass: 'bg-purple-600 border-purple-300 text-white',
                 fields: [
-                    { name: 'hp', label: 'HP (max 20):', type: 'number', default: 10, min: 1, max: 20 }
+                    { name: 'hp', label: 'Próg HP (1-20):', type: 'number', default: 10, min: 1, max: 20 }
                 ]
             },
             logic_repeat: {
                 category: 'logic',
                 type: 'container',
-                label: 'Powtórz X razy',
+                label: 'Powtórz akcję X razy',
                 icon: 'fa-repeat',
                 colorClass: 'bg-purple-600 border-purple-300 text-white',
                 fields: [
-                    { name: 'times', label: 'Ile razy:', type: 'number', default: 3, min: 1, max: 50 }
+                    { name: 'times', label: 'Razy:', type: 'number', default: 3, min: 1, max: 50 }
                 ]
             }
         };
 
-        /**
-         * Stan aplikacji
-         */
         let workspaceBlocks = [];
+        let activeCodeTab = 'java';
         let dragState = null;
         let paletteSearchQuery = '';
-        let activeCodeTab = 'java';
         let blockIdCounter = 1;
-
-        function generateBlockId() {
-            blockIdCounter += 1;
-            return 'blk_' + Date.now() + '_' + blockIdCounter;
-        }
 
         function createBlockInstance(blockKey) {
             const def = BLOCK_DEFINITIONS[blockKey];
             if (!def) return null;
-
             const values = {};
-            def.fields.forEach(field => {
-                values[field.name] = field.default;
-            });
-
+            if (Array.isArray(def.fields)) {
+                def.fields.forEach(f => {
+                    values[f.name] = f.default;
+                });
+            }
             const instance = {
-                id: generateBlockId(),
+                id: `blk_${blockIdCounter++}_${Math.random().toString(36).slice(2, 6)}`,
                 key: blockKey,
                 values
             };
-
             if (def.type === 'container') {
                 instance.children = [];
             }
-
             return instance;
         }
 
-        /**
-         * Wyszukiwarka w lewej palecie
-         */
-        function handlePaletteSearch(query) {
-            paletteSearchQuery = (query || '').trim().toLowerCase();
+        function findArrayByParentId(parentId, list = workspaceBlocks) {
+            if (parentId === null || parentId === undefined) return list;
+            for (const item of list) {
+                if (item.id === parentId) {
+                    if (!Array.isArray(item.children)) item.children = [];
+                    return item.children;
+                }
+                if (Array.isArray(item.children)) {
+                    const found = findArrayByParentId(parentId, item.children);
+                    if (found) return found;
+                }
+            }
+            return null;
+        }
+
+        function findLastContainerArray(list = workspaceBlocks) {
+            for (let i = list.length - 1; i >= 0; i--) {
+                const item = list[i];
+                if (BLOCK_DEFINITIONS[item.key]?.type === 'container') {
+                    if (!Array.isArray(item.children)) item.children = [];
+                    const nested = findLastContainerArray(item.children);
+                    return nested || item.children;
+                }
+            }
+            return null;
+        }
+
+        function addBlockSmart(blockKey) {
+            const def = BLOCK_DEFINITIONS[blockKey];
+            if (!def) return;
+            const newBlk = createBlockInstance(blockKey);
+            if (!newBlk) return;
+
+            if (def.type === 'action') {
+                const lastContainer = findLastContainerArray(workspaceBlocks);
+                if (lastContainer) {
+                    lastContainer.push(newBlk);
+                    renderWorkspace();
+                    updateCodeView();
+                    return;
+                }
+            }
+
+            workspaceBlocks.push(newBlk);
+            renderWorkspace();
+            updateCodeView();
+        }
+
+        function updateBlockField(parentId, index, fieldName, value, shouldRerender = false) {
+            const arr = findArrayByParentId(parentId);
+            if (!arr || !arr[index]) return;
+            if (!arr[index].values) arr[index].values = {};
+            arr[index].values[fieldName] = value;
+            if (shouldRerender) {
+                renderWorkspace();
+            }
+            updateCodeView();
+        }
+
+        function moveBlockAt(parentId, index, delta) {
+            const arr = findArrayByParentId(parentId);
+            if (!arr || index < 0 || index >= arr.length) return;
+            const targetIdx = index + delta;
+            if (targetIdx < 0 || targetIdx >= arr.length) return;
+            const [moved] = arr.splice(index, 1);
+            arr.splice(targetIdx, 0, moved);
+            renderWorkspace();
+            updateCodeView();
+        }
+
+        function removeBlockAt(parentId, index) {
+            const arr = findArrayByParentId(parentId);
+            if (!arr || index < 0 || index >= arr.length) return;
+            arr.splice(index, 1);
+            renderWorkspace();
+            updateCodeView();
+        }
+
+        function doesBlockMatchSearch(def, query) {
+            if (!query) return true;
+            if (String(def.label || '').toLowerCase().includes(query)) return true;
+            if (!Array.isArray(def.fields)) return false;
+            return def.fields.some(f => {
+                if (!Array.isArray(f.options)) return false;
+                return f.options.some(opt => {
+                    const text = typeof opt === 'object' ? `${opt.value} ${opt.text}` : String(opt);
+                    return text.toLowerCase().includes(query);
+                });
+            });
+        }
+
+        function handlePaletteSearch(val) {
+            paletteSearchQuery = String(val || '').trim().toLowerCase();
             const clearBtn = document.getElementById('clearPaletteSearchBtn');
             if (clearBtn) {
                 clearBtn.classList.toggle('hidden', paletteSearchQuery.length === 0);
@@ -2087,26 +2080,11 @@
         }
 
         function clearPaletteSearch() {
-            const input = document.getElementById('paletteSearchInput');
-            if (input) input.value = '';
+            const inp = document.getElementById('paletteSearchInput');
+            if (inp) inp.value = '';
             handlePaletteSearch('');
         }
 
-        function doesBlockMatchSearch(def, query) {
-            if (!query) return true;
-            if (def.label.toLowerCase().includes(query)) return true;
-            return def.fields.some(f => {
-                if (!Array.isArray(f.options)) return false;
-                return f.options.some(opt => {
-                    const val = typeof opt === 'object' ? `${opt.value} ${opt.text}` : String(opt);
-                    return val.toLowerCase().includes(query);
-                });
-            });
-        }
-
-        /**
-         * Renderowanie palety klocków
-         */
         function renderPalette() {
             const containers = {
                 triggers: document.getElementById('palette-triggers'),
@@ -2121,33 +2099,34 @@
 
             Object.entries(BLOCK_DEFINITIONS).forEach(([key, def]) => {
                 if (!doesBlockMatchSearch(def, paletteSearchQuery)) return;
-
-                const container = containers[def.category];
-                if (!container) return;
+                const targetBox = containers[def.category];
+                if (!targetBox) return;
 
                 const shapeClass = def.type === 'trigger' ? 'block-hat' : (def.type === 'container' ? 'block-c' : 'block-stack');
                 const notchClass = def.type === 'trigger' ? 'puzzle-notch-bottom' : 'puzzle-notch-top puzzle-notch-bottom';
+
                 const card = document.createElement('div');
-                card.className = `scratch-block ${shapeClass} ${notchClass} ${def.colorClass} border-l-4 px-3 py-2.5 shadow-md cursor-grab flex items-center justify-between gap-2 text-xs font-semibold hover:brightness-110`;
+                card.className = `scratch-block ${shapeClass} ${notchClass} ${def.colorClass} border-l-4 px-3 py-2.5 shadow-md cursor-grab flex items-center justify-between gap-2 text-xs font-bold hover:brightness-110`;
                 card.draggable = true;
 
-                const iconEl = document.createElement('i');
-                iconEl.className = `fa-solid ${def.icon} w-4 text-center opacity-90 shrink-0`;
+                const left = document.createElement('div');
+                left.className = 'flex items-center gap-2 min-w-0';
 
-                const labelEl = document.createElement('span');
-                labelEl.className = 'truncate';
-                labelEl.textContent = def.label;
+                const ic = document.createElement('i');
+                ic.className = `fa-solid ${def.icon} text-xs shrink-0`;
 
-                const leftWrap = document.createElement('div');
-                leftWrap.className = 'flex items-center gap-2.5 truncate';
-                leftWrap.appendChild(iconEl);
-                leftWrap.appendChild(labelEl);
+                const lbl = document.createElement('span');
+                lbl.className = 'truncate';
+                lbl.textContent = def.label;
 
-                const plusBadge = document.createElement('i');
-                plusBadge.className = 'fa-solid fa-plus text-[10px] opacity-85 bg-black/25 p-1 rounded shrink-0';
+                left.appendChild(ic);
+                left.appendChild(lbl);
 
-                card.appendChild(leftWrap);
-                card.appendChild(plusBadge);
+                const plusIcon = document.createElement('i');
+                plusIcon.className = 'fa-solid fa-plus text-[11px] opacity-80 shrink-0';
+
+                card.appendChild(left);
+                card.appendChild(plusIcon);
 
                 card.addEventListener('dragstart', (e) => {
                     dragState = { source: 'palette', blockKey: key, fromParentId: null, fromIndex: null };
@@ -2157,90 +2136,9 @@
                     }
                 });
 
-                card.addEventListener('click', () => {
-                    addBlockSmart(key);
-                });
-
-                container.appendChild(card);
+                card.addEventListener('click', () => addBlockSmart(key));
+                targetBox.appendChild(card);
             });
-
-            Object.entries(containers).forEach(([, el]) => {
-                if (el && el.parentElement) {
-                    el.parentElement.classList.toggle('hidden', el.children.length === 0);
-                }
-            });
-        }
-
-        /**
-         * Dodaje klocek po kliknięciu (jeśli ostatni element na głównym poziomie to kontener, wpina do środka)
-         */
-        function addBlockSmart(blockKey) {
-            const newBlock = createBlockInstance(blockKey);
-            if (!newBlock) return;
-
-            const def = BLOCK_DEFINITIONS[blockKey];
-            const lastBlock = workspaceBlocks[workspaceBlocks.length - 1];
-
-            if (
-                def.type !== 'trigger' &&
-                lastBlock &&
-                BLOCK_DEFINITIONS[lastBlock.key]?.type === 'container' &&
-                Array.isArray(lastBlock.children)
-            ) {
-                lastBlock.children.push(newBlock);
-            } else {
-                workspaceBlocks.push(newBlock);
-            }
-
-            renderWorkspace();
-            updateCodeView();
-        }
-
-        /**
-         * Operacje na drzewie klocków
-         */
-        function findArrayByParentId(parentId, list = workspaceBlocks) {
-            if (!parentId) return list;
-            for (const item of list) {
-                if (item.id === parentId) {
-                    if (!Array.isArray(item.children)) item.children = [];
-                    return item.children;
-                }
-                if (Array.isArray(item.children)) {
-                    const found = findArrayByParentId(parentId, item.children);
-                    if (found) return found;
-                }
-            }
-            return null;
-        }
-
-        function removeBlockAt(parentId, index) {
-            const arr = findArrayByParentId(parentId);
-            if (!arr || index < 0 || index >= arr.length) return;
-            arr.splice(index, 1);
-            renderWorkspace();
-            updateCodeView();
-        }
-
-        function moveBlockAt(parentId, index, delta) {
-            const arr = findArrayByParentId(parentId);
-            if (!arr) return;
-            const targetIndex = index + delta;
-            if (targetIndex < 0 || targetIndex >= arr.length) return;
-            const [item] = arr.splice(index, 1);
-            arr.splice(targetIndex, 0, item);
-            renderWorkspace();
-            updateCodeView();
-        }
-
-        function updateBlockField(parentId, index, fieldName, value, rerender = false) {
-            const arr = findArrayByParentId(parentId);
-            if (!arr || !arr[index]) return;
-            arr[index].values[fieldName] = value;
-            updateCodeView();
-            if (rerender) {
-                renderWorkspace();
-            }
         }
 
         /**
@@ -3378,12 +3276,9 @@
         function initApp() {
             renderPalette();
             loadExampleProject(true);
+            window.recordScriptHistorySnapshot('Start skryptu');
             if (typeof window.updateAccountUI === 'function') {
                 window.updateAccountUI();
-            }
-            const activeAcc = typeof window.getCurrentAccountState === 'function' ? window.getCurrentAccountState() : null;
-            if (!activeAcc && typeof window.openAuthModal === 'function') {
-                window.openAuthModal('register');
             }
             if (window.innerWidth < 1024) {
                 switchMobileTab('workspace');
