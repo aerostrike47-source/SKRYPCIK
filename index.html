@@ -438,6 +438,154 @@
         </div>
     </div>
 
+    <!-- Przełącznik zakładek na urządzeniach mobilnych -->
+    <nav class="lg:hidden bg-mc-panel border-b border-mc-border px-3 py-2 grid grid-cols-3 gap-2 shrink-0">
+        <button id="mobile-tab-palette" type="button" onclick="switchMobileTab('palette')"
+            class="py-2 rounded-lg text-xs font-semibold bg-mc-card text-slate-300 transition cursor-pointer">
+            <i class="fa-solid fa-cubes mr-1.5"></i>Klocki
+        </button>
+        <button id="mobile-tab-workspace" type="button" onclick="switchMobileTab('workspace')"
+            class="py-2 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition cursor-pointer">
+            <i class="fa-solid fa-puzzle-piece mr-1.5"></i>Plansza
+        </button>
+        <button id="mobile-tab-code" type="button" onclick="switchMobileTab('code')"
+            class="py-2 rounded-lg text-xs font-semibold bg-mc-card text-slate-300 transition cursor-pointer">
+            <i class="fa-solid fa-code mr-1.5"></i>Kod Java
+        </button>
+    </nav>
+
+    <!-- Główny 3-kolumnowy obszar roboczy -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-4 min-h-0">
+        <!-- Lewa kolumna: Paleta klocków -->
+        <aside id="panel-palette" class="lg:col-span-3 bg-mc-panel border border-mc-border rounded-2xl flex flex-col overflow-hidden min-h-[380px] lg:max-h-[calc(100vh-92px)]">
+            <div class="p-3.5 border-b border-mc-border bg-slate-950/40 flex flex-col gap-2.5">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                        <i class="fa-solid fa-layer-group text-emerald-400"></i>
+                        <span>Paleta Klocków</span>
+                    </h2>
+                    <span class="text-[11px] text-slate-400">Kliknij lub przeciągnij</span>
+                </div>
+
+                <div class="relative flex items-center">
+                    <i class="fa-solid fa-magnifying-glass text-slate-500 text-xs absolute left-3 pointer-events-none"></i>
+                    <input id="paletteSearchInput" type="text" oninput="handlePaletteSearch(this.value)"
+                        placeholder="Szukaj klocka lub efektu..."
+                        class="w-full bg-mc-bg border border-mc-border rounded-xl pl-8 pr-7 py-1.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-emerald-500">
+                    <button id="clearPaletteSearchBtn" type="button" onclick="clearPaletteSearch()" title="Wyczyść szukanie"
+                        class="hidden absolute right-2 text-slate-400 hover:text-white text-xs cursor-pointer">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-3.5 overflow-y-auto flex flex-col gap-4 flex-1">
+                <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-amber-400 mb-2 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        <span>Zdarzenia i Komendy</span>
+                    </div>
+                    <div id="palette-triggers" class="flex flex-col gap-2"></div>
+                </div>
+
+                <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-sky-400 mb-2 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+                        <span>Akcje Gracza</span>
+                    </div>
+                    <div id="palette-player-actions" class="flex flex-col gap-2"></div>
+                </div>
+
+                <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-400 mb-2 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        <span>Świat i Efekty</span>
+                    </div>
+                    <div id="palette-world-effects" class="flex flex-col gap-2"></div>
+                </div>
+
+                <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-purple-400 mb-2 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-purple-400"></span>
+                        <span>Logika i Warunki</span>
+                    </div>
+                    <div id="palette-logic" class="flex flex-col gap-2"></div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Środkowa kolumna: Plansza układania klocków -->
+        <section id="panel-workspace" class="lg:col-span-4 bg-mc-panel border border-mc-border rounded-2xl flex flex-col overflow-hidden min-h-[420px] lg:max-h-[calc(100vh-92px)]">
+            <div class="p-3.5 border-b border-mc-border bg-slate-950/40 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                        <i class="fa-solid fa-puzzle-piece text-amber-400"></i>
+                        <span>Twój Skrypt</span>
+                    </h2>
+                    <span id="blockCountBadge" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-mc-card border border-mc-border text-slate-300">0 klocków</span>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="loadExampleProject(false)"
+                        class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-mc-card hover:bg-slate-700 text-slate-200 border border-mc-border transition cursor-pointer">
+                        <i class="fa-solid fa-wand-sparkles mr-1 text-amber-400"></i>Przykład
+                    </button>
+                    <button type="button" onclick="clearWorkspace()"
+                        class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-600/20 hover:bg-rose-600/35 text-rose-300 border border-rose-500/30 transition cursor-pointer">
+                        <i class="fa-solid fa-trash-can mr-1"></i>Wyczyść
+                    </button>
+                </div>
+            </div>
+
+            <div id="workspaceDropRoot"
+                ondragover="handleZoneDragOver(event)"
+                ondragleave="handleZoneDragLeave(event)"
+                ondrop="handleZoneDrop(event, null, null)"
+                class="p-4 overflow-y-auto flex-1 flex flex-col bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:18px_18px]">
+                <div id="workspaceBlocksContainer" class="flex-1 flex flex-col"></div>
+            </div>
+        </section>
+
+        <!-- Prawa kolumna: Podgląd kodu Java i plugin.yml -->
+        <section id="panel-code" class="lg:col-span-5 bg-mc-panel border border-mc-border rounded-2xl flex flex-col overflow-hidden min-h-[420px] lg:max-h-[calc(100vh-92px)]">
+            <div class="p-3.5 border-b border-mc-border bg-slate-950/40 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                    <button id="codeTabJava" type="button" onclick="switchCodeTab('java')"
+                        class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition cursor-pointer">
+                        SkryptPlugin.java
+                    </button>
+                    <button id="codeTabYml" type="button" onclick="switchCodeTab('yml')"
+                        class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-mc-card text-slate-300 hover:bg-slate-700 transition cursor-pointer">
+                        plugin.yml
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="copyCurrentCode()"
+                        class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-mc-card hover:bg-slate-700 text-slate-200 border border-mc-border transition cursor-pointer flex items-center gap-1.5">
+                        <i class="fa-regular fa-copy text-emerald-400"></i>
+                        <span id="copyBtnLabel">Kopiuj</span>
+                    </button>
+                    <button type="button" onclick="downloadJavaFile()"
+                        class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer flex items-center gap-1.5">
+                        <i class="fa-solid fa-download"></i>
+                        <span>Pobierz .java</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex-1 overflow-auto bg-[#070b12] p-4">
+                <pre id="codePreviewBlock" class="font-mono text-xs leading-relaxed text-emerald-200 whitespace-pre"></pre>
+            </div>
+        </section>
+    </main>
+
+    <!-- Dymek powiadomień (Toast) -->
+    <div id="toastNotification" class="hidden fixed bottom-5 right-5 z-50 items-center gap-2.5 px-4 py-3 rounded-xl bg-mc-card border border-emerald-500/40 text-xs font-semibold text-white shadow-2xl">
+        <i class="fa-solid fa-circle-check text-emerald-400 text-sm"></i>
+        <span id="toastMessage">Gotowe!</span>
+    </div>
+
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
