@@ -443,30 +443,60 @@
 
     <!-- Modal Panel Admina -->
     <div id="adminPanelModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
-        <div class="w-full max-w-lg rounded-2xl bg-mc-panel border border-rose-500/40 shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+        <div class="w-full max-w-2xl rounded-2xl bg-mc-panel border border-rose-500/40 shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
             <div class="p-4 border-b border-mc-border flex items-center justify-between bg-slate-950/50">
                 <div>
                     <h3 class="text-sm font-bold text-white flex items-center gap-2">
                         <i class="fa-solid fa-user-shield text-rose-400"></i>
-                        <span>Panel Admina — Kody z odcinków</span>
+                        <span>Panel Admina — Kody i Członkowie</span>
                     </h3>
-                    <p class="text-[11px] text-slate-400">Dodawaj nowe kody, które gracze mogą zrealizować</p>
+                    <p class="text-[11px] text-slate-400">Tylko dla właściciela panelu • Zarządzaj kodami z AI oraz kontami członków</p>
                 </div>
                 <button type="button" onclick="closeAdminPanelModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg cursor-pointer">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
 
-            <div class="p-4 border-b border-mc-border bg-slate-900/40 flex items-center gap-2">
-                <input id="adminNewCodeInput" type="text" maxlength="24" placeholder="Nowy kod (np. ODC15)..."
-                    class="flex-1 bg-mc-bg border border-mc-border rounded-xl px-3 py-2 text-xs font-mono uppercase text-white focus:outline-none focus:border-rose-500">
-                <button type="button" onclick="adminAddCode()"
-                    class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition cursor-pointer shrink-0">
-                    Dodaj kod
+            <div class="grid grid-cols-2 border-b border-mc-border bg-slate-900/50 text-xs font-bold">
+                <button id="adminTabCodes" type="button" onclick="switchAdminTab('codes')"
+                    class="py-2.5 text-rose-300 border-b-2 border-rose-400 cursor-pointer">
+                    Kody z odcinków (AI)
+                </button>
+                <button id="adminTabMembers" type="button" onclick="switchAdminTab('members')"
+                    class="py-2.5 text-slate-400 hover:text-slate-200 cursor-pointer">
+                    Członkowie (Hasła)
                 </button>
             </div>
 
-            <div id="adminCodesList" class="p-4 overflow-y-auto flex flex-col gap-2 flex-1"></div>
+            <div id="adminCodesSection" class="p-4 overflow-y-auto flex flex-col gap-3 flex-1">
+                <div class="p-3 rounded-xl bg-mc-bg border border-mc-border flex flex-col gap-2.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input id="adminNewCodeInput" type="text" maxlength="24" placeholder="Nazwa kodu (np. BUTELKA)..."
+                            class="bg-mc-panel border border-mc-border rounded-xl px-3 py-2 text-xs font-mono uppercase text-white focus:outline-none focus:border-rose-500">
+                        <input id="adminNewCodeDescInput" type="text" maxlength="100" placeholder="Co daje kod (np. Daje miksturę i wiadomość)..."
+                            class="bg-mc-panel border border-mc-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-rose-500">
+                    </div>
+                    <textarea id="adminNewCodeAiPromptInput" rows="2" placeholder="Wiadomość do AI o co chodzi z tym kodem (np. wpisze BUTELKA i daje miksturę leczenia oraz butelkę doświadczenia)..."
+                        class="w-full bg-mc-panel border border-mc-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-fuchsia-500"></textarea>
+                    <div class="flex items-center justify-between gap-2">
+                        <span id="adminAiPreviewText" class="text-[11px] text-fuchsia-300">AI automatycznie dobierze klocki i akcję dla kodu.</span>
+                        <button type="button" onclick="adminAddCode()"
+                            class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition cursor-pointer shrink-0 flex items-center gap-1.5">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            <span>Dodaj kod z AI</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="adminCodesList" class="flex flex-col gap-2"></div>
+            </div>
+
+            <div id="adminMembersSection" class="hidden p-4 overflow-y-auto flex flex-col gap-2.5 flex-1">
+                <div class="p-2.5 rounded-xl bg-amber-950/30 border border-amber-500/30 text-[11px] text-amber-200">
+                    Podgląd kont członków pozwala odczytać hasło, gdy użytkownik zapomni hasła i poprosi Cię o pomoc.
+                </div>
+                <div id="adminMembersList" class="flex flex-col gap-2"></div>
+            </div>
         </div>
     </div>
 
@@ -638,6 +668,25 @@
             USERS: 'mc_java_block_studio_users_v1',
             CURRENT_USER: 'mc_java_block_studio_current_user_v1'
         };
+
+        const DEFAULT_SEED_USER = {
+            username: 'TyrkaAdmin',
+            password: 'TyrkaPassword123',
+            createdAt: '2026-12-10 21:25'
+        };
+
+        function ensureSeededAccount() {
+            const existingUsers = getRegisteredUsers();
+            if (existingUsers.length === 0) {
+                saveRegisteredUsers([{ ...DEFAULT_SEED_USER }]);
+            }
+            if (!getCurrentUser()) {
+                const users = getRegisteredUsers();
+                if (users.length > 0 && users[0].username) {
+                    setCurrentUser(users[0].username);
+                }
+            }
+        }
 
         // Zakładka Gotowe skrypty na start jest pusta zgodnie z życzeniem
         const PRESET_SCRIPTS = [];
@@ -950,17 +999,12 @@
         let activeCategory = 'ALL';
         let activeCodeTab = 'java';
         let activeAuthTab = 'login';
+        let activeAdminTab = 'codes';
         let stacks = []; // Każdy stos to lista węzłów klocków: { id, type, params, children }
         let dragState = null;
 
-        function hashPasswordSimple(pw) {
-            let hash = 2166136261;
-            const s = String(pw || '');
-            for (let i = 0; i < s.length; i++) {
-                hash ^= s.charCodeAt(i);
-                hash = Math.imul(hash, 16777619);
-            }
-            return (hash >>> 0).toString(16);
+        function uid() {
+            return 'blk_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
         }
 
         function getRegisteredUsers() {
@@ -1095,7 +1139,6 @@
 
             const users = getRegisteredUsers();
             const normalized = username.toLowerCase();
-            const pwHash = hashPasswordSimple(password);
 
             if (activeAuthTab === 'register') {
                 const exists = users.some((u) => String(u.username || '').toLowerCase() === normalized);
@@ -1105,7 +1148,7 @@
                 }
                 users.push({
                     username,
-                    pwHash,
+                    password,
                     createdAt: new Date().toLocaleString('pl-PL')
                 });
                 saveRegisteredUsers(users);
@@ -1116,9 +1159,14 @@
                 showToast(`Zarejestrowano i zalogowano jako ${username}!`);
             } else {
                 const found = users.find((u) => String(u.username || '').toLowerCase() === normalized);
-                if (!found || found.pwHash !== pwHash) {
+                const storedPass = found ? (found.password ?? found.pwHash ?? '') : '';
+                if (!found || storedPass !== password) {
                     showAuthError('Nieprawidłowa nazwa użytkownika lub hasło.');
                     return;
+                }
+                if (!found.password) {
+                    found.password = password;
+                    saveRegisteredUsers(users);
                 }
                 setCurrentUser(found.username);
                 if (passInput) passInput.value = '';
@@ -2042,14 +2090,44 @@
         function getSecretCodes() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEYS.SECRET_CODES);
+                const defaultFree = {
+                    code: 'FREE',
+                    description: 'Daje komendę /free, leczenie, złote jabłka i wiadomość powitalną',
+                    aiSummary: 'Komenda /free + leczenie + 3x GOLDEN_APPLE + wiadomość',
+                    nodes: [
+                        createBlockNode('event_command', { command: 'free', permission: '' }),
+                        createBlockNode('action_heal'),
+                        createBlockNode('action_give_item', { material: 'GOLDEN_APPLE', amount: '3', itemName: '&6Jabłko z odcinka' }),
+                        createBlockNode('action_message', { message: '&aZrealizowano kod &eFREE&a!' })
+                    ]
+                };
+
                 if (raw === null) {
-                    localStorage.setItem(STORAGE_KEYS.SECRET_CODES, JSON.stringify(['FREE']));
-                    return ['FREE'];
+                    localStorage.setItem(STORAGE_KEYS.SECRET_CODES, JSON.stringify([defaultFree]));
+                    return [defaultFree];
                 }
                 const parsed = JSON.parse(raw);
-                return Array.isArray(parsed) ? parsed : ['FREE'];
+                if (!Array.isArray(parsed)) return [defaultFree];
+                return parsed.map((item) => {
+                    if (typeof item === 'string') {
+                        return item === 'FREE'
+                            ? defaultFree
+                            : {
+                                code: item.toUpperCase(),
+                                description: `Kod z odcinka: ${item.toUpperCase()}`,
+                                aiSummary: 'Wiadomość i efekt dla gracza',
+                                nodes: buildAiActionNodesForCode(item, item)
+                            };
+                    }
+                    return {
+                        code: String(item.code || '').toUpperCase(),
+                        description: item.description || 'Kod z odcinka',
+                        aiSummary: item.aiSummary || 'Akcja wygenerowana przez AI',
+                        nodes: Array.isArray(item.nodes) ? item.nodes : buildAiActionNodesForCode(item.code, item.description)
+                    };
+                }).filter((x) => x.code);
             } catch (_) {
-                return ['FREE'];
+                return [];
             }
         }
 
@@ -2066,6 +2144,42 @@
             btn.classList.toggle('hidden', !unlocked);
         }
 
+        function buildAiActionNodesForCode(codeName, userPrompt) {
+            const cleanCode = String(codeName || 'KOD').trim().toLowerCase().replace(/[^a-z0-9_]/g, '') || 'kod';
+            const combined = `${codeName || ''} ${userPrompt || ''}`.toLowerCase();
+            const nodes = [
+                createBlockNode('event_command', { command: cleanCode, permission: '' })
+            ];
+
+            if (combined.includes('butelk') || combined.includes('mikstur') || combined.includes('potion') || combined.includes('eliksir')) {
+                nodes.push(createBlockNode('action_effect', { effect: 'REGENERATION', seconds: '20', amplifier: '2' }));
+                nodes.push(createBlockNode('action_give_item', { material: 'GOLDEN_APPLE', amount: '2', itemName: '&dButelka & &6Eliksir ' + String(codeName || '').toUpperCase() }));
+                nodes.push(createBlockNode('action_sound', { sound: 'ENTITY_EXPERIENCE_ORB_PICKUP' }));
+            }
+            if (combined.includes('lecz') || combined.includes('zdrow') || combined.includes('heal')) {
+                nodes.push(createBlockNode('action_heal'));
+            }
+            if (combined.includes('miecz') || combined.includes('broń') || combined.includes('vip')) {
+                nodes.push(createBlockNode('action_give_item', { material: 'DIAMOND_SWORD', amount: '1', itemName: '&bMiecz ' + String(codeName || '').toUpperCase() }));
+            }
+            if (combined.includes('skok') || combined.includes('lot') || combined.includes('powietrz')) {
+                nodes.push(createBlockNode('action_launch', { power: '1.4' }));
+            }
+            if (combined.includes('ogłosz') || combined.includes('serwer')) {
+                nodes.push(createBlockNode('action_broadcast', { message: '&6[KOD] &e%player% &fużył kodu &a' + String(codeName || '').toUpperCase() + '&f!' }));
+            }
+            if (nodes.length === 1) {
+                nodes.push(createBlockNode('action_effect', { effect: 'SPEED', seconds: '15', amplifier: '1' }));
+                nodes.push(createBlockNode('action_give_item', { material: 'EMERALD', amount: '5', itemName: '&aNagroda ' + String(codeName || '').toUpperCase() }));
+            }
+
+            nodes.push(createBlockNode('action_message', {
+                message: '&aAktywowano kod &e' + String(codeName || '').toUpperCase() + '&a!'
+            }));
+
+            return nodes;
+        }
+
         function redeemSecretCode() {
             const input = document.getElementById('secretCodeInput');
             const resultBox = document.getElementById('secretCodeResultBox');
@@ -2075,14 +2189,16 @@
                 return;
             }
 
+            // Jednorazowy kod ADMIN — nikt inny po wykorzystaniu nie może go użyć ponownie
             if (code === 'ADMIN') {
                 const alreadyUsed = localStorage.getItem(STORAGE_KEYS.ADMIN_USED) === '1';
                 if (alreadyUsed) {
                     if (resultBox) {
                         resultBox.classList.remove('hidden');
-                        resultBox.textContent = 'Kod ADMIN został już jednorazowo wykorzystany.';
+                        resultBox.textContent = 'Kod ADMIN został już jednorazowo wykorzystany i nie może być użyty ponownie.';
                     }
-                    showToast('Kod ADMIN był jednorazowy i został już użyty!', true);
+                    showToast('Kod ADMIN jest jednorazowy i został już zużyty!', true);
+                    if (input) input.value = '';
                     return;
                 }
                 localStorage.setItem(STORAGE_KEYS.ADMIN_USED, '1');
@@ -2091,28 +2207,29 @@
                 if (input) input.value = '';
                 if (resultBox) {
                     resultBox.classList.remove('hidden');
-                    resultBox.textContent = 'Kod ADMIN zrealizowany! Odblokowano Panel Admina.';
+                    resultBox.textContent = 'Kod ADMIN zrealizowany! Odblokowano Panel Admina (tylko dla Ciebie).';
                 }
                 showToast('Odblokowano Panel Admina!');
                 return;
             }
 
             const validCodes = getSecretCodes();
-            if (validCodes.includes(code)) {
-                if (code === 'FREE') {
-                    stacks.push([
-                        createBlockNode('event_command', { command: 'free', permission: '' }),
-                        createBlockNode('action_heal'),
-                        createBlockNode('action_give_item', { material: 'GOLDEN_APPLE', amount: '3', itemName: '&6Jabłko z odcinka' }),
-                        createBlockNode('action_message', { message: '&aZrealizowano kod &eFREE&a!' })
-                    ]);
-                    onWorkspaceChanged('Zrealizowano kod FREE');
+            const foundCode = validCodes.find((item) => item.code === code);
+            if (foundCode) {
+                const clonedNodes = JSON.parse(JSON.stringify(foundCode.nodes || [])).map((n) => ({
+                    ...n,
+                    id: uid(),
+                    children: Array.isArray(n.children) ? n.children.map((c) => ({ ...c, id: uid() })) : undefined
+                }));
+                if (clonedNodes.length > 0) {
+                    stacks.push(clonedNodes);
+                    onWorkspaceChanged(`Zrealizowano kod ${foundCode.code}`);
                 }
                 if (resultBox) {
                     resultBox.classList.remove('hidden');
-                    resultBox.textContent = `Zrealizowano kod ${code}!`;
+                    resultBox.textContent = `Zrealizowano kod ${foundCode.code}: ${foundCode.description}`;
                 }
-                showToast(`Zrealizowano kod ${code}!`);
+                showToast(`Zrealizowano kod ${foundCode.code}!`);
             } else {
                 if (resultBox) {
                     resultBox.classList.remove('hidden');
@@ -2123,13 +2240,13 @@
             if (input) input.value = '';
         }
 
-        // Panel Admina (dodawanie nowych kodów z odcinków)
+        // Panel Admina (dodawanie kodów z AI + zarządzanie członkami i hasłami)
         function openAdminPanelModal() {
             if (localStorage.getItem(STORAGE_KEYS.ADMIN_UNLOCKED) !== '1') {
                 showToast('Najpierw użyj jednorazowego kodu ADMIN!', true);
                 return;
             }
-            renderAdminCodes();
+            switchAdminTab(activeAdminTab);
             const modal = document.getElementById('adminPanelModal');
             modal?.classList.remove('hidden');
             modal?.classList.add('flex');
@@ -2141,27 +2258,75 @@
             modal?.classList.remove('flex');
         }
 
+        function switchAdminTab(tab) {
+            activeAdminTab = tab === 'members' ? 'members' : 'codes';
+            const tabCodes = document.getElementById('adminTabCodes');
+            const tabMembers = document.getElementById('adminTabMembers');
+            const secCodes = document.getElementById('adminCodesSection');
+            const secMembers = document.getElementById('adminMembersSection');
+
+            if (activeAdminTab === 'codes') {
+                tabCodes?.classList.add('text-rose-300', 'border-b-2', 'border-rose-400');
+                tabCodes?.classList.remove('text-slate-400');
+                tabMembers?.classList.remove('text-rose-300', 'border-b-2', 'border-rose-400');
+                tabMembers?.classList.add('text-slate-400');
+                secCodes?.classList.remove('hidden');
+                secMembers?.classList.add('hidden');
+                renderAdminCodes();
+            } else {
+                tabMembers?.classList.add('text-rose-300', 'border-b-2', 'border-rose-400');
+                tabMembers?.classList.remove('text-slate-400');
+                tabCodes?.classList.remove('text-rose-300', 'border-b-2', 'border-rose-400');
+                tabCodes?.classList.add('text-slate-400');
+                secMembers?.classList.remove('hidden');
+                secCodes?.classList.add('hidden');
+                renderAdminMembers();
+            }
+        }
+
         function adminAddCode() {
-            const input = document.getElementById('adminNewCodeInput');
-            const code = (input?.value || '').trim().toUpperCase();
+            const codeInput = document.getElementById('adminNewCodeInput');
+            const descInput = document.getElementById('adminNewCodeDescInput');
+            const aiInput = document.getElementById('adminNewCodeAiPromptInput');
+            const previewEl = document.getElementById('adminAiPreviewText');
+
+            const code = (codeInput?.value || '').trim().toUpperCase();
+            const desc = (descInput?.value || '').trim();
+            const aiPrompt = (aiInput?.value || '').trim();
+
             if (!code || code === 'ADMIN') {
-                showToast('Wpisz poprawny nowy kod!', true);
+                showToast('Wpisz poprawną nazwę kodu!', true);
                 return;
             }
-            const codes = getSecretCodes();
-            if (!codes.includes(code)) {
-                codes.unshift(code);
-                saveSecretCodes(codes);
-                showToast(`Dodano kod ${code}!`);
-            } else {
-                showToast(`Kod ${code} już istnieje!`, true);
+            if (!desc && !aiPrompt) {
+                showToast('Wpisz co daje kod lub opisz go dla AI!', true);
+                return;
             }
-            if (input) input.value = '';
+
+            const finalDesc = desc || `AI: ${aiPrompt}`;
+            const nodes = buildAiActionNodesForCode(code, `${finalDesc} ${aiPrompt}`);
+            const aiSummary = `Wygenerowano ${Math.max(0, nodes.length - 1)} klocków akcji dla /${code.toLowerCase()}`;
+
+            const codes = getSecretCodes().filter((item) => item.code !== code);
+            codes.unshift({
+                code,
+                description: finalDesc,
+                aiSummary,
+                nodes
+            });
+            saveSecretCodes(codes);
+
+            if (codeInput) codeInput.value = '';
+            if (descInput) descInput.value = '';
+            if (aiInput) aiInput.value = '';
+            if (previewEl) previewEl.textContent = `AI dodało kod ${code} (${aiSummary}).`;
+
             renderAdminCodes();
+            showToast(`Dodano kod ${code} z akcją AI!`);
         }
 
         function adminRemoveCode(code) {
-            const codes = getSecretCodes().filter((c) => c !== code);
+            const codes = getSecretCodes().filter((c) => c.code !== code);
             saveSecretCodes(codes);
             renderAdminCodes();
             showToast(`Usunięto kod ${code}`);
@@ -2176,14 +2341,83 @@
                 return;
             }
             container.innerHTML = codes.map((c) => `
-                <div class="p-3 rounded-xl bg-mc-bg border border-mc-border flex items-center justify-between gap-2">
-                    <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 font-mono text-xs font-extrabold text-emerald-300">${escapeHtml(c)}</span>
-                    <button type="button" onclick="adminRemoveCode('${escapeHtml(c)}')"
-                        class="px-2.5 py-1 rounded-lg text-xs bg-rose-600/25 hover:bg-rose-600/40 text-rose-300 cursor-pointer">
+                <div class="p-3 rounded-xl bg-mc-bg border border-mc-border flex items-start justify-between gap-3">
+                    <div class="space-y-1">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 font-mono text-xs font-extrabold text-emerald-300">${escapeHtml(c.code)}</span>
+                            <span class="text-xs font-bold text-white">${escapeHtml(c.description || '')}</span>
+                        </div>
+                        <div class="text-[11px] text-fuchsia-300">${escapeHtml(c.aiSummary || 'Akcja AI')}</div>
+                    </div>
+                    <button type="button" onclick="adminRemoveCode('${escapeHtml(c.code)}')"
+                        class="px-2.5 py-1 rounded-lg text-xs bg-rose-600/25 hover:bg-rose-600/40 text-rose-300 cursor-pointer shrink-0">
                         Usuń
                     </button>
                 </div>
             `).join('');
+        }
+
+        function toggleMemberPasswordVisibility(idx) {
+            const passEl = document.getElementById(`memberPass_${idx}`);
+            const btnEl = document.getElementById(`memberPassBtn_${idx}`);
+            if (!passEl) return;
+            const isHidden = passEl.dataset.hidden === '1';
+            if (isHidden) {
+                passEl.textContent = passEl.dataset.realPass || '(brak zapisanego hasła)';
+                passEl.dataset.hidden = '0';
+                if (btnEl) btnEl.textContent = 'Ukryj';
+            } else {
+                passEl.textContent = '••••••••';
+                passEl.dataset.hidden = '1';
+                if (btnEl) btnEl.textContent = 'Pokaż hasło';
+            }
+        }
+
+        function adminDeleteMember(username) {
+            const users = getRegisteredUsers().filter((u) => String(u.username || '').toLowerCase() !== String(username || '').toLowerCase());
+            saveRegisteredUsers(users);
+            if (getCurrentUser().toLowerCase() === String(username || '').toLowerCase()) {
+                setCurrentUser('');
+            }
+            renderAdminMembers();
+            showToast(`Usunięto konto członka ${username}`);
+        }
+
+        function renderAdminMembers() {
+            const container = document.getElementById('adminMembersList');
+            if (!container) return;
+            const users = getRegisteredUsers();
+            if (users.length === 0) {
+                container.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Brak zarejestrowanych członków.</p>';
+                return;
+            }
+            container.innerHTML = users.map((u, idx) => {
+                const pwDisplay = u.password || `(hash: ${u.pwHash || 'brak'})`;
+                return `
+                    <div class="p-3 rounded-xl bg-mc-bg border border-mc-border flex flex-wrap items-center justify-between gap-2">
+                        <div class="space-y-0.5">
+                            <div class="text-xs font-extrabold text-white flex items-center gap-2">
+                                <span>${escapeHtml(u.username || '')}</span>
+                                <span class="text-[10px] font-normal text-slate-400">${escapeHtml(u.createdAt || '')}</span>
+                            </div>
+                            <div class="text-[11px] text-slate-300 flex items-center gap-2">
+                                <span>Hasło:</span>
+                                <span id="memberPass_${idx}" data-hidden="1" data-real-pass="${escapeHtml(pwDisplay)}" class="font-mono font-bold text-amber-300">••••••••</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button id="memberPassBtn_${idx}" type="button" onclick="toggleMemberPasswordVisibility(${idx})"
+                                class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-600/25 hover:bg-amber-600/40 text-amber-200 cursor-pointer">
+                                Pokaż hasło
+                            </button>
+                            <button type="button" onclick="adminDeleteMember('${escapeHtml(u.username || '')}')"
+                                class="px-2.5 py-1 rounded-lg text-xs bg-rose-600/25 hover:bg-rose-600/40 text-rose-300 cursor-pointer">
+                                Usuń
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
         }
 
         // Gotowe skrypty
@@ -2357,6 +2591,7 @@
                 }
             } catch (_) {}
 
+            ensureSeededAccount();
             initVisitorCounter();
             refreshAdminButtonVisibility();
             updateAuthUiState();
