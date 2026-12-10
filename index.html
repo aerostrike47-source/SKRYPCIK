@@ -212,10 +212,25 @@
                 <i class="fa-solid fa-folder-open"></i>
                 <span>Zapisane skrypty</span>
             </button>
+            <button type="button" onclick="openPresetScriptsModal()"
+                class="px-3 py-1.5 rounded-xl text-xs bg-indigo-600/20 hover:bg-indigo-600/35 text-indigo-200 border border-indigo-500/30 font-semibold transition cursor-pointer flex items-center gap-1.5">
+                <i class="fa-solid fa-boxes-stacked"></i>
+                <span>Gotowe skrypty</span>
+            </button>
             <button type="button" onclick="openSecretCodesModal()"
                 class="px-3 py-1.5 rounded-xl text-xs bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-200 border border-emerald-500/30 font-semibold transition cursor-pointer flex items-center gap-1.5">
                 <i class="fa-solid fa-key"></i>
                 <span>Kody z odc.</span>
+            </button>
+            <button id="authAccountBtn" type="button" onclick="openAuthModal()"
+                class="px-3 py-1.5 rounded-xl text-xs bg-cyan-600/20 hover:bg-cyan-600/35 text-cyan-200 border border-cyan-500/30 font-semibold transition cursor-pointer flex items-center gap-1.5">
+                <i class="fa-solid fa-user"></i>
+                <span id="authAccountLabel">Konto</span>
+            </button>
+            <button id="adminPanelBtn" type="button" onclick="openAdminPanelModal()"
+                class="hidden px-3 py-1.5 rounded-xl text-xs bg-rose-600/25 hover:bg-rose-600/40 text-rose-200 border border-rose-500/40 font-semibold transition cursor-pointer flex items-center gap-1.5">
+                <i class="fa-solid fa-user-shield"></i>
+                <span>Admin Panel</span>
             </button>
 
             <div class="px-3 py-1.5 rounded-xl bg-slate-900/95 border border-emerald-500/40 flex items-center gap-1.5 shadow-inner">
@@ -230,6 +245,67 @@
     <div id="toastBanner" class="fixed bottom-4 right-4 z-50 hidden max-w-sm px-4 py-3 rounded-2xl bg-slate-900 border border-emerald-500/40 text-xs text-slate-100 shadow-2xl flex items-center gap-2.5">
         <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 text-sm"></i>
         <span id="toastText">Gotowe!</span>
+    </div>
+
+    <!-- Obowiązkowy modal logowania i rejestracji konta -->
+    <div id="authModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/90 backdrop-blur-md p-4">
+        <div class="w-full max-w-md rounded-2xl bg-mc-panel border border-mc-border shadow-2xl overflow-hidden flex flex-col">
+            <div class="p-4 border-b border-mc-border flex items-center justify-between bg-slate-950/60">
+                <div>
+                    <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-user-lock text-cyan-400"></i>
+                        <span>Konto MC Java Block Studio</span>
+                    </h3>
+                    <p id="authModalSubtitle" class="text-[11px] text-slate-400">Zaloguj się lub zarejestruj nowe konto, aby korzystać ze studia</p>
+                </div>
+                <button id="closeAuthModalBtn" type="button" onclick="closeAuthModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 border-b border-mc-border bg-slate-900/50 text-xs font-bold">
+                <button id="authTabLogin" type="button" onclick="switchAuthTab('login')"
+                    class="py-2.5 text-cyan-300 border-b-2 border-cyan-400 cursor-pointer">
+                    Logowanie
+                </button>
+                <button id="authTabRegister" type="button" onclick="switchAuthTab('register')"
+                    class="py-2.5 text-slate-400 hover:text-slate-200 cursor-pointer">
+                    Rejestracja
+                </button>
+            </div>
+
+            <div class="p-4 flex flex-col gap-3">
+                <div id="authCurrentUserBox" class="hidden p-3 rounded-xl bg-mc-bg border border-emerald-500/30 flex items-center justify-between gap-2 text-xs">
+                    <div>
+                        <span class="text-slate-400">Zalogowany jako:</span>
+                        <span id="authCurrentUsername" class="font-mono font-bold text-emerald-300 ml-1"></span>
+                    </div>
+                    <button type="button" onclick="logoutCurrentUser()"
+                        class="px-2.5 py-1 rounded-lg bg-rose-600/25 hover:bg-rose-600/40 text-rose-200 font-semibold cursor-pointer">
+                        Wyloguj
+                    </button>
+                </div>
+
+                <label class="flex flex-col gap-1 text-xs text-slate-300">
+                    <span>Nazwa użytkownika</span>
+                    <input id="authUsernameInput" type="text" maxlength="24" placeholder="Np. TyrkaGracz..."
+                        class="bg-mc-bg border border-mc-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500">
+                </label>
+
+                <label class="flex flex-col gap-1 text-xs text-slate-300">
+                    <span>Hasło</span>
+                    <input id="authPasswordInput" type="password" maxlength="40" placeholder="Wpisz hasło (min. 4 znaki)..."
+                        class="bg-mc-bg border border-mc-border rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500">
+                </label>
+
+                <div id="authErrorMsg" class="hidden p-2.5 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs text-rose-200"></div>
+
+                <button id="authSubmitBtn" type="button" onclick="submitAuthForm()"
+                    class="w-full py-2.5 rounded-xl text-xs font-extrabold bg-cyan-600 hover:bg-cyan-500 text-white transition cursor-pointer">
+                    Zaloguj się
+                </button>
+            </div>
+        </div>
     </div>
 
     <!-- Modal Tryb AI -->
@@ -337,30 +413,80 @@
 
     <!-- Modal Sekretne Kody z Odcinków -->
     <div id="secretCodesModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
-        <div class="w-full max-w-lg rounded-2xl bg-mc-panel border border-mc-border shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+        <div class="w-full max-w-md rounded-2xl bg-mc-panel border border-mc-border shadow-2xl overflow-hidden flex flex-col">
             <div class="p-4 border-b border-mc-border flex items-center justify-between bg-slate-950/50">
                 <div>
                     <h3 class="text-sm font-bold text-white flex items-center gap-2">
                         <i class="fa-solid fa-key text-emerald-400"></i>
-                        <span>Secret Code z odcinków</span>
+                        <span>Secret Code z odcinka</span>
                     </h3>
-                    <p class="text-[11px] text-slate-400">Dodawaj nowe kody z odcinków lub usuwaj te dostępne</p>
+                    <p class="text-[11px] text-slate-400">Wpisz kod z odcinka i kliknij Zrealizuj</p>
                 </div>
                 <button type="button" onclick="closeSecretCodesModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg cursor-pointer">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
 
+            <div class="p-4 flex flex-col gap-3">
+                <div class="flex items-center gap-2">
+                    <input id="secretCodeInput" type="text" maxlength="24" placeholder="Wpisz kod (np. FREE)..."
+                        class="flex-1 bg-mc-bg border border-mc-border rounded-xl px-3 py-2 text-xs font-mono uppercase text-white focus:outline-none focus:border-emerald-500">
+                    <button type="button" onclick="redeemSecretCode()"
+                        class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer shrink-0">
+                        Zrealizuj
+                    </button>
+                </div>
+                <div id="secretCodeResultBox" class="hidden p-3 rounded-xl bg-mc-bg border border-mc-border text-xs text-slate-200"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Panel Admina -->
+    <div id="adminPanelModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
+        <div class="w-full max-w-lg rounded-2xl bg-mc-panel border border-rose-500/40 shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+            <div class="p-4 border-b border-mc-border flex items-center justify-between bg-slate-950/50">
+                <div>
+                    <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-user-shield text-rose-400"></i>
+                        <span>Panel Admina — Kody z odcinków</span>
+                    </h3>
+                    <p class="text-[11px] text-slate-400">Dodawaj nowe kody, które gracze mogą zrealizować</p>
+                </div>
+                <button type="button" onclick="closeAdminPanelModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
             <div class="p-4 border-b border-mc-border bg-slate-900/40 flex items-center gap-2">
-                <input id="secretCodeInput" type="text" maxlength="24" placeholder="Nowy kod z odcinka (np. ODC12)..."
-                    class="flex-1 bg-mc-bg border border-mc-border rounded-xl px-3 py-2 text-xs font-mono uppercase text-white focus:outline-none focus:border-emerald-500">
-                <button type="button" onclick="addSecretCode()"
-                    class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer shrink-0">
+                <input id="adminNewCodeInput" type="text" maxlength="24" placeholder="Nowy kod (np. ODC15)..."
+                    class="flex-1 bg-mc-bg border border-mc-border rounded-xl px-3 py-2 text-xs font-mono uppercase text-white focus:outline-none focus:border-rose-500">
+                <button type="button" onclick="adminAddCode()"
+                    class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition cursor-pointer shrink-0">
                     Dodaj kod
                 </button>
             </div>
 
-            <div id="secretCodesList" class="p-4 overflow-y-auto flex flex-col gap-2 flex-1"></div>
+            <div id="adminCodesList" class="p-4 overflow-y-auto flex flex-col gap-2 flex-1"></div>
+        </div>
+    </div>
+
+    <!-- Modal Gotowe Skrypty -->
+    <div id="presetScriptsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
+        <div class="w-full max-w-xl rounded-2xl bg-mc-panel border border-mc-border shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+            <div class="p-4 border-b border-mc-border flex items-center justify-between bg-slate-950/50">
+                <div>
+                    <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-boxes-stacked text-indigo-400"></i>
+                        <span>Gotowe skrypty</span>
+                    </h3>
+                    <p class="text-[11px] text-slate-400">Wybierz gotowy skrypt, aby wrzucić go od razu na planszę</p>
+                </div>
+                <button type="button" onclick="closePresetScriptsModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div id="presetScriptsList" class="p-4 overflow-y-auto flex flex-col gap-2.5 flex-1"></div>
         </div>
     </div>
 
@@ -455,9 +581,13 @@
                         class="px-2.5 py-1.5 rounded-xl text-xs bg-mc-card hover:bg-slate-700 text-slate-200 border border-mc-border font-semibold transition cursor-pointer">
                         <i class="fa-regular fa-copy mr-1"></i>Kopiuj
                     </button>
-                    <button type="button" onclick="downloadCurrentFile()"
+                    <button type="button" onclick="downloadJavaFile()"
                         class="px-2.5 py-1.5 rounded-xl text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition cursor-pointer">
-                        <i class="fa-solid fa-download mr-1"></i>Pobierz
+                        <i class="fa-solid fa-download mr-1"></i>Pobierz .java
+                    </button>
+                    <button type="button" onclick="downloadYmlFile()"
+                        class="px-2.5 py-1.5 rounded-xl text-xs bg-sky-600 hover:bg-sky-500 text-white font-bold transition cursor-pointer">
+                        <i class="fa-solid fa-file-code mr-1"></i>Pobierz .yml
                     </button>
                 </div>
             </div>
@@ -472,9 +602,18 @@
                     <span>Wersja API</span>
                     <select id="apiVersionSelect" onchange="syncPluginMeta()"
                         class="bg-mc-bg border border-mc-border rounded-lg px-2 py-1 text-xs font-mono text-white focus:outline-none focus:border-emerald-500">
+                        <option value="1.21.4">1.21.4</option>
+                        <option value="1.21.3">1.21.3</option>
+                        <option value="1.21.1">1.21.1</option>
                         <option value="1.21">1.21</option>
+                        <option value="1.20.6">1.20.6</option>
+                        <option value="1.20.4">1.20.4</option>
+                        <option value="1.20.2">1.20.2</option>
                         <option value="1.20" selected>1.20</option>
-                        <option value="1.19">1.19</option>
+                        <option value="1.19.4">1.19.4</option>
+                        <option value="1.18.2">1.18.2</option>
+                        <option value="1.16.5">1.16.5</option>
+                        <option value="1.8.8">1.8.8</option>
                     </select>
                 </label>
             </div>
@@ -493,8 +632,15 @@
             VISITOR_COUNT: 'mc_java_block_studio_visitors_v1',
             VISITOR_SEEN: 'mc_java_block_studio_visited_session_v1',
             META: 'mc_java_block_studio_meta_v1',
-            SECRET_CODES: 'mc_java_block_studio_secret_codes_v1'
+            SECRET_CODES: 'mc_java_block_studio_secret_codes_v1',
+            ADMIN_USED: 'mc_java_block_studio_admin_code_used_v1',
+            ADMIN_UNLOCKED: 'mc_java_block_studio_admin_unlocked_v1',
+            USERS: 'mc_java_block_studio_users_v1',
+            CURRENT_USER: 'mc_java_block_studio_current_user_v1'
         };
+
+        // Zakładka Gotowe skrypty na start jest pusta zgodnie z życzeniem
+        const PRESET_SCRIPTS = [];
 
         const POTION_EFFECTS = [
             'SPEED', 'FAST_DIGGING', 'INCREASE_DAMAGE', 'HEAL', 'JUMP',
@@ -803,11 +949,197 @@
 
         let activeCategory = 'ALL';
         let activeCodeTab = 'java';
+        let activeAuthTab = 'login';
         let stacks = []; // Każdy stos to lista węzłów klocków: { id, type, params, children }
         let dragState = null;
 
-        function uid() {
-            return 'blk_' + Math.random().toString(36).slice(2, 9);
+        function hashPasswordSimple(pw) {
+            let hash = 2166136261;
+            const s = String(pw || '');
+            for (let i = 0; i < s.length; i++) {
+                hash ^= s.charCodeAt(i);
+                hash = Math.imul(hash, 16777619);
+            }
+            return (hash >>> 0).toString(16);
+        }
+
+        function getRegisteredUsers() {
+            try {
+                const raw = JSON.parse(localStorage.getItem(STORAGE_KEYS.USERS) || '[]');
+                return Array.isArray(raw) ? raw : [];
+            } catch (_) {
+                return [];
+            }
+        }
+
+        function saveRegisteredUsers(users) {
+            try {
+                localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+            } catch (_) {}
+        }
+
+        function getCurrentUser() {
+            try {
+                return localStorage.getItem(STORAGE_KEYS.CURRENT_USER) || '';
+            } catch (_) {
+                return '';
+            }
+        }
+
+        function setCurrentUser(username) {
+            try {
+                if (username) {
+                    localStorage.setItem(STORAGE_KEYS.CURRENT_USER, username);
+                } else {
+                    localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
+                }
+            } catch (_) {}
+            updateAuthUiState();
+        }
+
+        function updateAuthUiState() {
+            const user = getCurrentUser();
+            const label = document.getElementById('authAccountLabel');
+            const currentBox = document.getElementById('authCurrentUserBox');
+            const currentName = document.getElementById('authCurrentUsername');
+            const closeBtn = document.getElementById('closeAuthModalBtn');
+
+            if (label) {
+                label.textContent = user ? user : 'Zaloguj się';
+            }
+            if (currentBox && currentName) {
+                if (user) {
+                    currentBox.classList.remove('hidden');
+                    currentName.textContent = user;
+                } else {
+                    currentBox.classList.add('hidden');
+                    currentName.textContent = '';
+                }
+            }
+            if (closeBtn) {
+                closeBtn.classList.toggle('hidden', !user);
+            }
+        }
+
+        function openAuthModal(forcedTab = null) {
+            if (forcedTab) switchAuthTab(forcedTab);
+            const errEl = document.getElementById('authErrorMsg');
+            if (errEl) {
+                errEl.classList.add('hidden');
+                errEl.textContent = '';
+            }
+            updateAuthUiState();
+            const modal = document.getElementById('authModal');
+            modal?.classList.remove('hidden');
+            modal?.classList.add('flex');
+        }
+
+        function closeAuthModal() {
+            if (!getCurrentUser()) {
+                showToast('Logowanie lub rejestracja jest obowiązkowa!', true);
+                return;
+            }
+            const modal = document.getElementById('authModal');
+            modal?.classList.add('hidden');
+            modal?.classList.remove('flex');
+        }
+
+        function switchAuthTab(tab) {
+            activeAuthTab = tab === 'register' ? 'register' : 'login';
+            const loginBtn = document.getElementById('authTabLogin');
+            const regBtn = document.getElementById('authTabRegister');
+            const submitBtn = document.getElementById('authSubmitBtn');
+            const errEl = document.getElementById('authErrorMsg');
+
+            if (errEl) {
+                errEl.classList.add('hidden');
+                errEl.textContent = '';
+            }
+
+            if (activeAuthTab === 'login') {
+                loginBtn?.classList.add('text-cyan-300', 'border-b-2', 'border-cyan-400');
+                loginBtn?.classList.remove('text-slate-400');
+                regBtn?.classList.remove('text-cyan-300', 'border-b-2', 'border-cyan-400');
+                regBtn?.classList.add('text-slate-400');
+                if (submitBtn) submitBtn.textContent = 'Zaloguj się';
+            } else {
+                regBtn?.classList.add('text-cyan-300', 'border-b-2', 'border-cyan-400');
+                regBtn?.classList.remove('text-slate-400');
+                loginBtn?.classList.remove('text-cyan-300', 'border-b-2', 'border-cyan-400');
+                loginBtn?.classList.add('text-slate-400');
+                if (submitBtn) submitBtn.textContent = 'Zarejestruj konto';
+            }
+        }
+
+        function showAuthError(msg) {
+            const errEl = document.getElementById('authErrorMsg');
+            if (!errEl) return;
+            errEl.textContent = msg;
+            errEl.classList.remove('hidden');
+        }
+
+        function submitAuthForm() {
+            const userInput = document.getElementById('authUsernameInput');
+            const passInput = document.getElementById('authPasswordInput');
+            const username = (userInput?.value || '').trim();
+            const password = passInput?.value || '';
+
+            if (!username || username.length < 3) {
+                showAuthError('Nazwa użytkownika musi mieć co najmniej 3 znaki.');
+                return;
+            }
+            if (!password || password.length < 4) {
+                showAuthError('Hasło musi mieć co najmniej 4 znaki.');
+                return;
+            }
+
+            const users = getRegisteredUsers();
+            const normalized = username.toLowerCase();
+            const pwHash = hashPasswordSimple(password);
+
+            if (activeAuthTab === 'register') {
+                const exists = users.some((u) => String(u.username || '').toLowerCase() === normalized);
+                if (exists) {
+                    showAuthError('Konto o takiej nazwie użytkownika już istnieje.');
+                    return;
+                }
+                users.push({
+                    username,
+                    pwHash,
+                    createdAt: new Date().toLocaleString('pl-PL')
+                });
+                saveRegisteredUsers(users);
+                setCurrentUser(username);
+                if (passInput) passInput.value = '';
+                document.getElementById('authModal')?.classList.add('hidden');
+                document.getElementById('authModal')?.classList.remove('flex');
+                showToast(`Zarejestrowano i zalogowano jako ${username}!`);
+            } else {
+                const found = users.find((u) => String(u.username || '').toLowerCase() === normalized);
+                if (!found || found.pwHash !== pwHash) {
+                    showAuthError('Nieprawidłowa nazwa użytkownika lub hasło.');
+                    return;
+                }
+                setCurrentUser(found.username);
+                if (passInput) passInput.value = '';
+                document.getElementById('authModal')?.classList.add('hidden');
+                document.getElementById('authModal')?.classList.remove('flex');
+                showToast(`Witaj ponownie, ${found.username}!`);
+            }
+        }
+
+        function logoutCurrentUser() {
+            setCurrentUser('');
+            openAuthModal('login');
+            showToast('Wylogowano. Zaloguj się lub zarejestruj nowe konto.');
+        }
+
+        function ensureAuthenticated() {
+            if (!getCurrentUser()) {
+                openAuthModal('login');
+                return false;
+            }
+            return true;
         }
 
         function showToast(text, isError = false) {
@@ -1457,12 +1789,32 @@
         }
 
         function downloadCurrentFile() {
+            if (activeCodeTab === 'java') {
+                downloadJavaFile();
+            } else {
+                downloadYmlFile();
+            }
+        }
+
+        function downloadJavaFile() {
             const pluginName = sanitizePluginName(document.getElementById('pluginNameInput')?.value);
-            const isJava = activeCodeTab === 'java';
-            const content = isJava
-                ? document.getElementById('codeOutputJava')?.textContent || ''
-                : document.getElementById('codeOutputYml')?.textContent || '';
-            const filename = isJava ? `${pluginName}.java` : 'plugin.yml';
+            const content = document.getElementById('codeOutputJava')?.textContent || '';
+            const filename = `${pluginName}.java`;
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast(`Pobrano ${filename}!`);
+        }
+
+        function downloadYmlFile() {
+            const content = document.getElementById('codeOutputYml')?.textContent || '';
+            const filename = 'plugin.yml';
             const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -1544,26 +1896,30 @@
             });
             try {
                 localStorage.setItem(STORAGE_KEYS.PROJECTS, JSON.stringify(list.slice(0, 30)));
-            } catch (_) {}
-            if (input) input.value = '';
-            renderSavedProjects();
-            showToast(`Zapisano "${name}"!`);
-        }
-
-        function loadSavedProject(id) {
-            const item = getSavedProjects().find((p) => p.id === id);
-            if (!item) return;
-            stacks = JSON.parse(JSON.stringify(item.stacks || []));
-            closeProjectsModal();
-            onWorkspaceChanged(`Wczytano zapis "${item.name}"`);
+                if (input) input.value = '';
+                renderSavedProjects();
+                showToast(`Zapisano projekt "${name}"!`);
+            } catch (_) {
+                showToast('Nie udało się zapisać projektu w przeglądarce.', true);
+            }
         }
 
         function deleteSavedProject(id) {
-            const filtered = getSavedProjects().filter((p) => p.id !== id);
+            const list = getSavedProjects().filter((p) => p.id !== id);
             try {
-                localStorage.setItem(STORAGE_KEYS.PROJECTS, JSON.stringify(filtered));
+                localStorage.setItem(STORAGE_KEYS.PROJECTS, JSON.stringify(list));
             } catch (_) {}
             renderSavedProjects();
+            showToast('Usunięto zapisany skrypt.');
+        }
+
+        function loadSavedProject(id) {
+            const proj = getSavedProjects().find((p) => p.id === id);
+            if (!proj) return;
+            stacks = JSON.parse(JSON.stringify(proj.stacks || []));
+            closeProjectsModal();
+            onWorkspaceChanged(`Wczytano zapis: ${proj.name}`);
+            switchMobileTab('workspace');
         }
 
         function renderSavedProjects() {
@@ -1578,16 +1934,16 @@
                 <div class="p-3 rounded-xl bg-mc-bg border border-mc-border flex items-center justify-between gap-2">
                     <div>
                         <div class="text-xs font-bold text-white">${escapeHtml(p.name)}</div>
-                        <div class="text-[11px] text-slate-400">${escapeHtml(p.savedAt)} • ${(p.stacks || []).length} stosów</div>
+                        <div class="text-[11px] text-slate-400">${escapeHtml(p.savedAt || '')} • ${(p.stacks || []).length} stosów</div>
                     </div>
-                    <div class="flex items-center gap-1.5">
+                    <div class="flex items-center gap-1.5 shrink-0">
                         <button type="button" onclick="loadSavedProject('${p.id}')"
-                            class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer">
+                            class="px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white cursor-pointer">
                             Wczytaj
                         </button>
                         <button type="button" onclick="deleteSavedProject('${p.id}')"
-                            class="px-2 py-1 rounded-lg text-xs bg-rose-600/25 hover:bg-rose-600/40 text-rose-300 cursor-pointer">
-                            <i class="fa-solid fa-trash"></i>
+                            class="px-2.5 py-1 rounded-lg text-xs bg-rose-600/25 hover:bg-rose-600/40 text-rose-300 cursor-pointer">
+                            Usuń
                         </button>
                     </div>
                 </div>
@@ -1595,19 +1951,6 @@
         }
 
         // Historia zmian skryptu
-        function openHistoryModal() {
-            renderScriptHistory();
-            const modal = document.getElementById('historyModal');
-            modal?.classList.remove('hidden');
-            modal?.classList.add('flex');
-        }
-
-        function closeHistoryModal() {
-            const modal = document.getElementById('historyModal');
-            modal?.classList.add('hidden');
-            modal?.classList.remove('flex');
-        }
-
         function getScriptHistory() {
             try {
                 return JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY) || '[]');
@@ -1616,7 +1959,7 @@
             }
         }
 
-        function recordScriptHistorySnapshot(label, silent = false) {
+        function recordScriptHistorySnapshot(label = 'Zmiana', silent = false) {
             const list = getScriptHistory();
             list.unshift({
                 id: uid(),
@@ -1633,13 +1976,26 @@
             }
         }
 
+        function openHistoryModal() {
+            renderScriptHistory();
+            const modal = document.getElementById('historyModal');
+            modal?.classList.remove('hidden');
+            modal?.classList.add('flex');
+        }
+
+        function closeHistoryModal() {
+            const modal = document.getElementById('historyModal');
+            modal?.classList.add('hidden');
+            modal?.classList.remove('flex');
+        }
+
         function restoreHistorySnapshot(id) {
             const item = getScriptHistory().find((h) => h.id === id);
             if (!item) return;
             stacks = JSON.parse(JSON.stringify(item.stacks || []));
+            closeHistoryModal();
             renderWorkspace();
             generateCodeOutputs();
-            closeHistoryModal();
             showToast(`Przywrócono: ${item.label}`);
         }
 
@@ -1648,26 +2004,30 @@
             if (!container) return;
             const list = getScriptHistory();
             if (list.length === 0) {
-                container.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Historia jest jeszcze pusta.</p>';
+                container.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Brak zapisanych migawek w historii.</p>';
                 return;
             }
             container.innerHTML = list.map((h) => `
                 <div class="p-3 rounded-xl bg-mc-bg border border-mc-border flex items-center justify-between gap-2">
                     <div>
                         <div class="text-xs font-bold text-white">${escapeHtml(h.label)}</div>
-                        <div class="text-[11px] text-slate-400">${escapeHtml(h.time)} • ${(h.stacks || []).length} stosów</div>
+                        <div class="text-[11px] text-slate-400">${escapeHtml(h.time || '')} • ${(h.stacks || []).length} stosów</div>
                     </div>
                     <button type="button" onclick="restoreHistorySnapshot('${h.id}')"
-                        class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-600/30 hover:bg-amber-600/50 text-amber-200 cursor-pointer">
+                        class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white cursor-pointer shrink-0">
                         Przywróć
                     </button>
                 </div>
             `).join('');
         }
 
-        // Sekretne kody z odcinków (domyślnie FREE, z możliwością usuwania i dodawania)
+        // Sekretne kody z odcinków (wpisz + Zrealizuj; jednorazowy kod ADMIN otwiera Panel Admina)
         function openSecretCodesModal() {
-            renderSecretCodes();
+            const resultBox = document.getElementById('secretCodeResultBox');
+            if (resultBox) {
+                resultBox.classList.add('hidden');
+                resultBox.textContent = '';
+            }
             const modal = document.getElementById('secretCodesModal');
             modal?.classList.remove('hidden');
             modal?.classList.add('flex');
@@ -1687,7 +2047,7 @@
                     return ['FREE'];
                 }
                 const parsed = JSON.parse(raw);
-                return Array.isArray(parsed) ? parsed : [];
+                return Array.isArray(parsed) ? parsed : ['FREE'];
             } catch (_) {
                 return ['FREE'];
             }
@@ -1699,11 +2059,93 @@
             } catch (_) {}
         }
 
-        function addSecretCode() {
+        function refreshAdminButtonVisibility() {
+            const btn = document.getElementById('adminPanelBtn');
+            if (!btn) return;
+            const unlocked = localStorage.getItem(STORAGE_KEYS.ADMIN_UNLOCKED) === '1';
+            btn.classList.toggle('hidden', !unlocked);
+        }
+
+        function redeemSecretCode() {
             const input = document.getElementById('secretCodeInput');
+            const resultBox = document.getElementById('secretCodeResultBox');
             const code = (input?.value || '').trim().toUpperCase();
             if (!code) {
                 showToast('Wpisz kod z odcinka!', true);
+                return;
+            }
+
+            if (code === 'ADMIN') {
+                const alreadyUsed = localStorage.getItem(STORAGE_KEYS.ADMIN_USED) === '1';
+                if (alreadyUsed) {
+                    if (resultBox) {
+                        resultBox.classList.remove('hidden');
+                        resultBox.textContent = 'Kod ADMIN został już jednorazowo wykorzystany.';
+                    }
+                    showToast('Kod ADMIN był jednorazowy i został już użyty!', true);
+                    return;
+                }
+                localStorage.setItem(STORAGE_KEYS.ADMIN_USED, '1');
+                localStorage.setItem(STORAGE_KEYS.ADMIN_UNLOCKED, '1');
+                refreshAdminButtonVisibility();
+                if (input) input.value = '';
+                if (resultBox) {
+                    resultBox.classList.remove('hidden');
+                    resultBox.textContent = 'Kod ADMIN zrealizowany! Odblokowano Panel Admina.';
+                }
+                showToast('Odblokowano Panel Admina!');
+                return;
+            }
+
+            const validCodes = getSecretCodes();
+            if (validCodes.includes(code)) {
+                if (code === 'FREE') {
+                    stacks.push([
+                        createBlockNode('event_command', { command: 'free', permission: '' }),
+                        createBlockNode('action_heal'),
+                        createBlockNode('action_give_item', { material: 'GOLDEN_APPLE', amount: '3', itemName: '&6Jabłko z odcinka' }),
+                        createBlockNode('action_message', { message: '&aZrealizowano kod &eFREE&a!' })
+                    ]);
+                    onWorkspaceChanged('Zrealizowano kod FREE');
+                }
+                if (resultBox) {
+                    resultBox.classList.remove('hidden');
+                    resultBox.textContent = `Zrealizowano kod ${code}!`;
+                }
+                showToast(`Zrealizowano kod ${code}!`);
+            } else {
+                if (resultBox) {
+                    resultBox.classList.remove('hidden');
+                    resultBox.textContent = `Nieprawidłowy kod: ${code}`;
+                }
+                showToast('Nieprawidłowy kod!', true);
+            }
+            if (input) input.value = '';
+        }
+
+        // Panel Admina (dodawanie nowych kodów z odcinków)
+        function openAdminPanelModal() {
+            if (localStorage.getItem(STORAGE_KEYS.ADMIN_UNLOCKED) !== '1') {
+                showToast('Najpierw użyj jednorazowego kodu ADMIN!', true);
+                return;
+            }
+            renderAdminCodes();
+            const modal = document.getElementById('adminPanelModal');
+            modal?.classList.remove('hidden');
+            modal?.classList.add('flex');
+        }
+
+        function closeAdminPanelModal() {
+            const modal = document.getElementById('adminPanelModal');
+            modal?.classList.add('hidden');
+            modal?.classList.remove('flex');
+        }
+
+        function adminAddCode() {
+            const input = document.getElementById('adminNewCodeInput');
+            const code = (input?.value || '').trim().toUpperCase();
+            if (!code || code === 'ADMIN') {
+                showToast('Wpisz poprawny nowy kod!', true);
                 return;
             }
             const codes = getSecretCodes();
@@ -1712,40 +2154,80 @@
                 saveSecretCodes(codes);
                 showToast(`Dodano kod ${code}!`);
             } else {
-                showToast(`Kod ${code} już jest na liście!`, true);
+                showToast(`Kod ${code} już istnieje!`, true);
             }
             if (input) input.value = '';
-            renderSecretCodes();
+            renderAdminCodes();
         }
 
-        function deleteSecretCode(codeToRemove) {
-            const codes = getSecretCodes().filter((c) => c !== codeToRemove);
+        function adminRemoveCode(code) {
+            const codes = getSecretCodes().filter((c) => c !== code);
             saveSecretCodes(codes);
-            renderSecretCodes();
-            showToast(`Usunięto kod ${codeToRemove}`);
+            renderAdminCodes();
+            showToast(`Usunięto kod ${code}`);
         }
 
-        function renderSecretCodes() {
-            const container = document.getElementById('secretCodesList');
+        function renderAdminCodes() {
+            const container = document.getElementById('adminCodesList');
             if (!container) return;
             const codes = getSecretCodes();
             if (codes.length === 0) {
-                container.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Brak aktywnych kodów z odcinków. Możesz dodać nowy powyżej.</p>';
+                container.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Brak kodów na liście. Dodaj pierwszy powyżej.</p>';
                 return;
             }
-            container.innerHTML = codes.map((code) => `
+            container.innerHTML = codes.map((c) => `
                 <div class="p-3 rounded-xl bg-mc-bg border border-mc-border flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2">
-                        <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 font-mono text-xs font-extrabold text-emerald-300">${escapeHtml(code)}</span>
-                        <span class="text-[11px] text-slate-400">Kod z odcinka</span>
-                    </div>
-                    <button type="button" onclick="deleteSecretCode('${escapeHtml(code)}')"
-                        title="Usuń kod"
+                    <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 font-mono text-xs font-extrabold text-emerald-300">${escapeHtml(c)}</span>
+                    <button type="button" onclick="adminRemoveCode('${escapeHtml(c)}')"
                         class="px-2.5 py-1 rounded-lg text-xs bg-rose-600/25 hover:bg-rose-600/40 text-rose-300 cursor-pointer">
-                        <i class="fa-solid fa-trash mr-1"></i>Usuń
+                        Usuń
                     </button>
                 </div>
             `).join('');
+        }
+
+        // Gotowe skrypty
+        function openPresetScriptsModal() {
+            renderPresetScripts();
+            const modal = document.getElementById('presetScriptsModal');
+            modal?.classList.remove('hidden');
+            modal?.classList.add('flex');
+        }
+
+        function closePresetScriptsModal() {
+            const modal = document.getElementById('presetScriptsModal');
+            modal?.classList.add('hidden');
+            modal?.classList.remove('flex');
+        }
+
+        function renderPresetScripts() {
+            const container = document.getElementById('presetScriptsList');
+            if (!container) return;
+            if (!Array.isArray(PRESET_SCRIPTS) || PRESET_SCRIPTS.length === 0) {
+                container.innerHTML = '<p class="text-xs text-slate-400 text-center py-8">Na razie nie ma tu żadnych gotowych skryptów.</p>';
+                return;
+            }
+            container.innerHTML = PRESET_SCRIPTS.map((p) => `
+                <div class="p-3 rounded-xl bg-mc-bg border border-mc-border flex items-center justify-between gap-3">
+                    <div>
+                        <div class="text-xs font-bold text-white">${escapeHtml(p.title)}</div>
+                        <div class="text-[11px] text-slate-400">${escapeHtml(p.desc)}</div>
+                    </div>
+                    <button type="button" onclick="applyPresetScript('${p.id}')"
+                        class="px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer shrink-0">
+                        Wrzuć
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function applyPresetScript(presetId) {
+            const preset = PRESET_SCRIPTS.find((p) => p.id === presetId);
+            if (!preset) return;
+            stacks = preset.makeStacks();
+            closePresetScriptsModal();
+            onWorkspaceChanged(`Załadowano gotowy skrypt: ${preset.title}`);
+            switchMobileTab('workspace');
         }
 
         // Generator AI (lokalny inteligentny parser opisu)
@@ -1876,12 +2358,19 @@
             } catch (_) {}
 
             initVisitorCounter();
+            refreshAdminButtonVisibility();
+            updateAuthUiState();
             renderPalette();
             renderWorkspace();
             generateCodeOutputs();
 
             if (window.innerWidth < 1024) {
                 switchMobileTab('workspace');
+            }
+
+            if (!getCurrentUser()) {
+                const users = getRegisteredUsers();
+                openAuthModal(users.length === 0 ? 'register' : 'login');
             }
         }
 
